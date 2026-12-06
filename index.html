@@ -101,7 +101,7 @@ map.on('load',async()=>{
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const mm=v=>v==null||v==='null'?'–':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mm';
   pop('pl',p=>p.a24===undefined?`<h3>Pluviômetro ${esc(p.n)}</h3>${esc(p.local)}<br><span style="color:#6d6a62">sem leitura no momento</span>`:
-    `<h3>${esc(p.n)}</h3>1 h: ${mm(p.a1)}<br>24 h: ${mm(p.a24)}<br>72 h: ${mm(p.a72)}<br><span style="color:#6d6a62">Cemaden · ${esc(p.hora)}</span>`);
+    `<h3>${esc(p.n)}</h3>1 h: ${mm(p.a1)}<br>24 h: ${mm(p.a24)}<br>72 h: ${mm(p.a72)}<br><span style="color:#6d6a62">Cemaden · consultado às ${esc(p.hora)}</span>`);
   cemaden(); setInterval(cemaden,5*60e3);
   pop('rk',p=>`<h3>${esc(p.cod)} · ${esc(p.cl)}</h3>${esc(p.n)}<br><span style="color:#6d6a62">posição aproximada</span>`);
   radar(); setInterval(radar,5*60e3);

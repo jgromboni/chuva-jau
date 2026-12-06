@@ -41,14 +41,17 @@ def crd(v):
 def main():
     t = token(); H = {'token': t}; est = {}
     for ibge, cidade in MUNIS.items():
-        q = urllib.parse.urlencode({'rede': 11, 'uf': 'SP', 'codibge': ibge, 'sensor': 10})
+        q = urllib.parse.urlencode({'rede': 11, 'uf': 'SP', 'codibge': ibge})
         try: rec = rows(req(f'{BASE}/pcds/pcds-dados-recentes?{q}', headers=H))
         except Exception as e: print('dados-recentes', cidade, type(e).__name__, getattr(e, 'code', '')); rec = []
         for r in rec:
             c = r.get('codestacao')
             if not c: continue
             e = est.setdefault(c, {'cod': c, 'cidade': cidade})
-            e.update(nome=r.get('nome') or e.get('nome'), lat=crd(r.get('latitude')), lon=crd(r.get('longitude')))
+            e.update(nome=r.get('nome') or e.get('nome'), lat=crd(r.get('latitude')) or e.get('lat'), lon=crd(r.get('longitude')) or e.get('lon'))
+            if r.get('id_sensor') is not None:
+                e.setdefault('sensores', [])
+                if r['id_sensor'] not in e['sensores']: e['sensores'].append(r['id_sensor'])
         q = urllib.parse.urlencode({'codibge': ibge})
         try: acc = rows(req(f'{BASE}/pcds-acum/acumulados-recentes?{q}', headers=H))
         except Exception as e: print('acumulados', cidade, type(e).__name__, getattr(e, 'code', '')); acc = []
