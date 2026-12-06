@@ -19,7 +19,8 @@ def serie(cod):
     fs = sorted(glob.glob(f'{H}/hist/{cod}_*.csv.gz'))
     df = pd.concat([pd.read_csv(f, sep=';', compression='gzip') for f in fs])
     df['t'] = pd.to_datetime(df['datahora_utc'], utc=True)
-    df = df[df['qualificacao'].astype(str).str.zfill(4) == '0000']
+    ok = ('0000',) if cod.endswith('H') else ('0000', '0004')   # 0004 aparece em chuva forte real (30/11)
+    df = df[df['qualificacao'].astype(str).str.zfill(4).isin(ok)]
     return df.set_index('t')['valor'].astype(float).sort_index()
 
 
