@@ -1,0 +1,31 @@
+name: Histórico Cemaden
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  baixar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Branch historico
+        run: |
+          git fetch origin historico || true
+          mkdir -p /tmp/hist
+          if git rev-parse --verify origin/historico >/dev/null 2>&1; then git --work-tree=/tmp/hist checkout origin/historico -- . || true; fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - env:
+          CEMADEN_EMAIL: ${{ secrets.CEMADEN_EMAIL }}
+          CEMADEN_SENHA: ${{ secrets.CEMADEN_SENHA }}
+        run: python scripts/historico.py /tmp/hist/hist
+      - name: Gravar na branch historico
+        if: always()
+        run: |
+          cd /tmp/hist
+          git init -q -b historico
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Histórico Cemaden" 
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" historico
