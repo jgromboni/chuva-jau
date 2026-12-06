@@ -80,7 +80,7 @@ const map=new maplibregl.Map({container:'map',center:[-48.556,-22.293],zoom:13.6
       {id:'agua',type:'fill',source:'omt','source-layer':'water',paint:{'fill-color':'#0d2a3a'}},
       {id:'rios',type:'line',source:'omt','source-layer':'waterway',paint:{'line-color':'#1f8fb8','line-width':['interpolate',['linear'],['zoom'],11,.6,16,3],'line-opacity':.8}},
       {id:'ruas',type:'line',source:'omt','source-layer':'transportation',filter:['in',['get','class'],['literal',['minor','tertiary','secondary','primary','trunk','service','motorway']]],
-        paint:{'line-color':'#2a3540','line-width':['interpolate',['linear'],['zoom'],12,.4,16,['match',['get','class'],['primary','trunk','secondary'],5,2.2]]}},
+        layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#26313c','line-width':['interpolate',['exponential',1.8],['zoom'],12,['match',['get','class'],['primary','trunk','secondary'],1.4,.5],15,['match',['get','class'],['primary','trunk','secondary'],8,5],17,['match',['get','class'],['primary','trunk','secondary'],26,17]]}},
       {id:'predios',type:'fill-extrusion',source:'omt','source-layer':'building',minzoom:13,
         paint:{'fill-extrusion-color':'#1a222b','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.9}}
     ]},
@@ -135,9 +135,9 @@ map.on('load',async()=>{
   map.addLayer({id:'marcas-t',type:'symbol',source:'marcas',layout:{'text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':13,'text-offset':[0,-1.4],'text-allow-overlap':false},paint:{'text-color':'#eef3f7','text-halo-color':'#0a0e13','text-halo-width':1.6}});
   map.addLayer({id:'ruas-nome',type:'symbol',source:'omt','source-layer':'transportation_name',minzoom:15,
     filter:['in',['get','class'],['literal',['primary','secondary','tertiary','minor','trunk']]],
-    layout:{'symbol-placement':'line-center','text-field':['get','name'],'text-font':['Noto Sans Regular'],'text-size':11.5,'text-letter-spacing':.03,
-      'text-pitch-alignment':'viewport','text-rotation-alignment':'viewport','text-max-angle':25,'text-padding':12,'text-offset':[0,-.9]},
-    paint:{'text-color':'#aebccb','text-halo-color':'rgba(10,14,19,.92)','text-halo-width':2.2,'text-halo-blur':.4,'text-opacity':['interpolate',['linear'],['zoom'],15,0,15.4,1]}},'gota-glow');
+    layout:{'symbol-placement':'line','text-field':['get','name'],'text-font':['Noto Sans Regular'],'text-size':['interpolate',['linear'],['zoom'],15,9.5,17,12],
+      'text-pitch-alignment':'map','text-rotation-alignment':'map','text-max-angle':20,'symbol-spacing':420,'text-keep-upright':true},
+    paint:{'text-color':'#dfe7ee','text-halo-color':'#26313c','text-halo-width':.6,'text-opacity':['interpolate',['linear'],['zoom'],15,0,15.3,1]}});
   map.on('click',e=>analisar(e.lngLat.lng,e.lngLat.lat,null,false));
   rio();
   if(!reduz) map.easeTo({bearing:-8,duration:9000,easing:t=>t});
