@@ -132,9 +132,9 @@ h1{font:700 27px/1.08 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
   <h3>Rio Jaú</h3>
   <button class="cl2" id="clR" hidden><i></i><span id="rioT"></span></button>
   <div class="rioX" id="rioX"></div>
-  <div class="sim"><label for="simR">E se o rio subir? Arraste e veja até onde a água chega.</label>
+  <div class="sim"><label for="simR">E se o rio subir?</label>
     <input type="range" id="simR" min="0" max="5" step="0.05" value="0" aria-describedby="simO">
-    <div class="ms"><span>0 m</span><span>2,44 sai do leito</span><span>5 m</span></div>
+    <div class="ms"><span>0 m</span><span>2,44 nível de alagamento</span><span>5 m</span></div>
     <output id="simO"></output></div>
   <h3>Chuva nas próximas 12 h</h3>
   <svg id="clH" viewBox="0 0 300 70" role="img" aria-label="Chuva prevista nas próximas 12 horas"></svg>
@@ -421,8 +421,9 @@ async function rio(){
       $('rioT').innerHTML=`Rio Jaú: <b style="color:#eef3f7">${M(v)} m</b> às ${HM(t)} · `+(velho?(PV?.estimado?'régua parada':'régua sem enviar dados'):v>=LEITO?'fora do leito':v>=1.8?'cheio':'normal')+(PV?.valida?(()=>{const u=PV.prev[PV.prev.length-1];return v>=LEITO?` · às ${HM(u[0])}: ~${M(u[1])} m`:u[3]>=LEITO?` · <b style="color:#ff7a3d">pode sair do leito até ${HM(u[0])}</b>`:` · às ${HM(u[0])}: ~${M(u[1])} m`})():'');$('clR').hidden=false}
     if(n?.length){const [t,v]=n[n.length-1], velho=Date.now()-Date.parse(t)>3*36e5, es=velho&&PV?.estimado;
       if(es)$('rioT').innerHTML=`Rio Jaú agora: <b>~${M(es.m)} m</b> (estimado)`;
-      $('rioX').innerHTML=(es?`Entre <b>${M(es.lo)}</b> e <b>${M(es.hi)} m</b>, pela última leitura (${M(v)} m às ${HM(t)}) e pela chuva desde então (${N1(es.chuva_desde)} mm). A régua do Cemaden está há ${es.horas_sem_regua} h sem enviar dados.`
-        :PV?.valida?PV.prev.map(([tp,m,lo,hi])=>`Previsão ${HM(tp)}: <b style="color:${hi>=LEITO?'#ff7a3d':'#eef3f7'}">${M(m)} m</b> (${M(lo)} a ${M(hi)})`).join('<br>'):'')+`<br>A água sai do leito em ${M(LEITO)} m.`+(n.length>1?linha(n,PV?.valida?PV.prev:null,es):'');}
+      $('rioX').innerHTML=(es?`entre ${M(es.lo)} e ${M(es.hi)} m · régua parada há ${es.horas_sem_regua} h`
+        :PV?.valida?(([tp,m,lo,hi])=>`às ${HM(tp)}: <b style="color:${hi>=LEITO?'#ff7a3d':'#eef3f7'}">~${M(m)} m</b> (${M(lo)} a ${M(hi)})`)(PV.prev[PV.prev.length-1]):'')+(n.length>1?linha(n,PV?.valida?PV.prev:null,es,true)+'<div id="rioL" style="min-height:18px;font-size:12.5px"></div>':'');
+      const sv=$('rioX').querySelector('svg');if(sv){const mv=ev=>{const r=ev.target.closest('[data-t]');$('rioL').innerHTML=r?`<b>${r.dataset.t}</b>`:''};sv.addEventListener('pointermove',mv);sv.addEventListener('pointerdown',mv);sv.addEventListener('pointerleave',()=>$('rioL').textContent='')}}
     $('pPluv').innerHTML=D.estacoes.filter(x=>/A$/.test(x.cod)&&x.cidade==='Jaú').map(x=>`<button class="pl" data-cod="${x.cod}"><span>${esc(x.nome)}</span><span>${x.acc1hr>0?`<b style="color:#47d7ff">${N1(x.acc1hr)} mm/h</b> · `:''}${N1(x.acc24hr??0)} mm em 24 h</span></button>`).join('');
     $('pPluv').querySelectorAll('.pl').forEach(b=>b.onclick=()=>{if(innerWidth<720)painel(false);estacao(b.dataset.cod)});
     const F=D.estacoes.filter(x=>x.lat&&x.lon&&x.cidade==='Jaú').map(x=>{const hid=/H$/.test(x.cod);const nv=hid&&x.nivel?.length?x.nivel[x.nivel.length-1][1]:null;
@@ -448,9 +449,9 @@ function estacao(cod){
   $('estL').textContent=base; liga(base);
   $('est').classList.add('on');
 }
-function eixoDias(t0,W,x){let o='';const off=t0-local(t0).getTime(), d=local(t0);d.setHours(24,0,0,0);
+function eixoDias(t0,W,x,H=104){let o='';const off=t0-local(t0).getTime(), d=local(t0);d.setHours(24,0,0,0);
   for(;d.getTime()+off<t0+72*36e5;d.setDate(d.getDate()+1)){const X=x(d.getTime()+off);if(X>W-36)continue;
-    o+=`<line x1="${X}" x2="${X}" y1="6" y2="104" stroke="#2a3540"/><text x="${X+4}" y="118" fill="#93a1ad" font-size="11">${DIAS[d.getDay()]} ${d.getDate()}</text>`}
+    o+=`<line x1="${X}" x2="${X}" y1="6" y2="${H}" stroke="#2a3540"/><text x="${X+4}" y="${H+14}" fill="#93a1ad" font-size="11">${DIAS[d.getDay()]} ${d.getDate()}</text>`}
   return o}
 function barras(ser){
   const W=560,H=104, agora=Date.now(), t0=Math.floor((agora-72*36e5)/36e5)*36e5, bw=W/72, m=new Map(ser.map(([t,v])=>[Math.floor(Date.parse(t)/36e5),v]));
@@ -469,7 +470,7 @@ function painelRio(e){
   $('estE').textContent='Régua do Rio Jaú · Cemaden, centro';
   $('estB').innerHTML=v==null?'Sem leitura recente':`<em>${M(v)} m</em> às ${HM(t)}`+(v>=LEITO?' · fora do leito':'');
   const mx=n.length?Math.max(...n.map(p=>p[1])):null;
-  $('estA').innerHTML=(v!=null&&v<LEITO?`<span>faltam <b>${M(LEITO-v)} m</b> para sair do leito</span>`:'')+`<span>sai do leito em <b>${M(LEITO)} m</b> (visto em 30/11)</span><span>pico de 30/11 <b>${M(CHEIAS[0][1])} m</b></span>${mx!=null?`<span>máx. em 72 h <b>${M(mx)} m</b></span>`:''}`;
+  $('estA').innerHTML=(v!=null&&v<LEITO?`<span>faltam <b>${M(LEITO-v)} m</b> para o nível de alagamento</span>`:'')+`<span>nível de alagamento <b>${M(LEITO)} m</b> (visto em 30/11)</span><span>pico de 30/11 <b>${M(CHEIAS[0][1])} m</b></span>${mx!=null?`<span>máx. em 72 h <b>${M(mx)} m</b></span>`:''}`;
   const h=t?Math.floor((Date.now()-Date.parse(t))/36e5):0;
   const es=h>=3&&PV?.estimado;if(es)$('estB').innerHTML=`<em>~${M(es.m)} m</em> estimado agora`,$('estA').innerHTML=`<span>entre <b>${M(es.lo)}</b> e <b>${M(es.hi)} m</b></span><span>última leitura <b>${M(v)} m</b> às ${HM(t)}</span><span>chuva desde então <b>${N1(es.chuva_desde)} mm</b></span>`;
   if(PV?.valida)$('estA').innerHTML=PV.prev.map(([tp,m,lo,hi])=>`<span>previsão ${HM(tp)}: <b style="color:${hi>=LEITO?'#ff7a3d':'#eef3f7'}">${M(m)} m</b> (entre ${M(lo)} e ${M(hi)})</span>`).join('')+$('estA').innerHTML;
@@ -477,14 +478,15 @@ function painelRio(e){
   $('estG').innerHTML=n.length>1?linha(n,PV?.valida?PV.prev:null,es):''; $('estL').textContent=base; liga(base);
   $('est').classList.add('on');
 }
-function linha(n,pv,es){
+// cotas: a de alagamento vem do que se viu em 30/11; as outras três são as oficiais do Cemaden para a régua
+const COTAS=[[LEITO,'Nível de alagamento','#ff9a3d'],[2.98,'Atenção (Cemaden)','#ffd166'],[3.98,'Alerta (Cemaden)','#ff6b4a'],[4.97,'Transbordamento (Cemaden)','#ff3d6e']];
+function linha(n,pv,es,lat){
   const fim=Math.max(Date.now(),pv?Date.parse(pv[pv.length-1][0]):0)+18e5, SP=(pv||es?30:74)*36e5;
-  const W=560,H=104, t0=fim-SP, x=t=>Math.max(0,(Date.parse(t)-t0)/SP*W);
-  const top=Math.max(3.6,Math.ceil((Math.max(...n.map(p=>p[1]),...(pv||[]).map(p=>p[3]),es?es.hi:0)+.2)*2)/2), y=v=>H-(Math.min(v,top)/top)*(H-10);
+  const W=lat?340:560,H=lat?190:150, t0=fim-SP, x=t=>Math.max(0,(Date.parse(t)-t0)/SP*W);
+  const top=Math.max(5.3,Math.max(...n.map(p=>p[1]),...(pv||[]).map(p=>p[3]),es?es.hi:0)+.3), y=v=>H-(Math.min(v,top)/top)*(H-8);
   const pts=n.filter(p=>Date.parse(p[0])>=t0).map(p=>[x(p[0]),y(p[1]),p]);
-  let o=`<svg viewBox="0 0 ${W} 124" role="img" aria-label="Nível do Rio Jaú nas últimas 72 horas">`+eixoDias(t0,W,t=>(t-t0)/SP*W);
-  o+=`<line x1="0" x2="${W}" y1="${y(LEITO)}" y2="${y(LEITO)}" stroke="#ff7a3d" stroke-dasharray="5 4"/><text x="4" y="${y(LEITO)-5}" fill="#ffb38a" font-size="11">${M(LEITO)} m · a água sai do leito</text>`;
-  o+=`<line x1="0" x2="${W}" y1="${y(CHEIAS[0][1])}" y2="${y(CHEIAS[0][1])}" stroke="#4a5866" stroke-dasharray="2 4"/><text x="4" y="${y(CHEIAS[0][1])-5}" fill="#93a1ad" font-size="11">${M(CHEIAS[0][1])} m · pico de 30/11</text>`;
+  let o=`<svg viewBox="0 0 ${W} ${H+20}" role="img" aria-label="Nível do Rio Jaú com as cotas de alagamento, atenção, alerta e transbordamento">`+eixoDias(t0,W,t=>(t-t0)/SP*W,H);
+  COTAS.forEach(([c,nm,cor],i)=>{o+=`<rect x="0" y="${y(COTAS[i+1]?COTAS[i+1][0]:top)}" width="${W}" height="${y(c)-y(COTAS[i+1]?COTAS[i+1][0]:top)}" fill="${cor}" opacity="${.05+i*.02}"/><line x1="0" x2="${W}" y1="${y(c)}" y2="${y(c)}" stroke="${cor}" stroke-width="1.2" stroke-dasharray="${i?'2 3':'6 3'}"/><text x="4" y="${y(c)-4}" fill="${cor}" font-size="11" font-weight="600">${nm} · ${M(c)} m</text>`});
   if(pts.length>1){o+=`<path d="M${pts[0][0]},${H}L${pts.map(p=>p[0]+','+p[1]).join('L')}L${pts[pts.length-1][0]},${H}z" fill="#47d7ff" opacity=".12"/>`;
     o+=`<path d="M${pts.map(p=>p[0]+','+p[1]).join('L')}" fill="none" stroke="#47d7ff" stroke-width="2" stroke-linejoin="round"/>`;
     if(pv){const u0=pts[pts.length-1], P=pv.map(p=>[x(p[0]),p]);
@@ -536,7 +538,7 @@ async function alertas(){
 }
 $('alerta').onclick=()=>painel(true);
 $('simR').oninput=async()=>{SIM=+$('simR').value;inundar(SIM);const k=await casasNaAgua(SIM);
-  $('simO').innerHTML=SIM<LEITO?`Com <b>${M(SIM)} m</b> a água fica no leito.`:`Com <b>${M(SIM)} m</b>, cerca de <b>${k.toLocaleString('pt-BR')} construções</b> ficariam na área que pode alagar.`+(Math.abs(SIM-3.37)<.06?' Foi o pico de 30/11.':Math.abs(SIM-4.42)<.06?' Foi o pico de 25/10/2026, o maior da régua desde 2014.':'')};
+  $('simO').innerHTML=SIM<LEITO?`<b>${M(SIM)} m</b>: a água fica no leito`:`<b>${M(SIM)} m</b>: ~<b>${k.toLocaleString('pt-BR')} construções</b> na área que pode alagar`+(Math.abs(SIM-3.37)<.06?' (pico de 30/11)':Math.abs(SIM-4.42)<.06?' (pico de 25/10)':'')};
 
 // ---------- clima agora (Open-Meteo + pluviômetros) ----------
 let OM=null;
