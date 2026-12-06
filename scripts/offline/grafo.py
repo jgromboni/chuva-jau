@@ -51,3 +51,28 @@ out={'n':[[int(round((x-BB[0])*1e5)),int(round((y-BB[1])*1e5)),int(round(z*10))]
      'x0':BB[0],'y0':BB[1],'e':[list(e) for e in E],'nomes':names}
 json.dump(out,open('/home/user/chuva-jau/v2/data/sarjeta.json','w'),separators=(',',':'))
 import os;print(os.path.getsize('/home/user/chuva-jau/v2/data/sarjeta.json')/1e6,'MB')
+# --- saídas por terreno livre: de cada ponto baixo da rua, até um nó mais baixo sem cruzar construção ---
+from scipy.spatial import cKDTree
+z=np.array([v[2] for v in out['n']]); nn=len(z)
+nb=[set() for _ in range(nn)]
+for a,b,k in E: nb[a].add(b); nb[b].add(a)
+P=np.c_[xy[:,0]*102800,xy[:,1]*110540]; KD=cKDTree(P)
+bl=[shapely.from_wkb(r['geometry']) for r in pq.read_table(D+'building.parquet',columns=['geometry']).to_pylist()]
+BT=shapely.STRtree(bl)
+livre=[]
+for i in range(nn):
+    if any(z[j]<z[i] for j in nb[i]): continue      # ainda tem descida pela rua
+    best=None;bs=0
+    for j in KD.query_ball_point(P[i],150):
+        if j==i or j in nb[i] or z[j]>z[i]-3: continue
+        dist=np.hypot(*(P[j]-P[i]));
+        if dist<15: continue
+        sc=(z[i]-z[j])/dist
+        if sc<=bs: continue
+        ln=shapely.LineString([xy[i],xy[j]])
+        if len(BT.query(ln.buffer(4/105000),predicate='intersects')): continue
+        best,bs=j,sc
+    if best is not None: livre.append([i,int(best)])
+out['l']=livre
+print(sum(1 for i in range(nn) if not any(z[j]<z[i] for j in nb[i])),'pontos baixos;',len(livre),'com saída livre')
+json.dump(out,open('/home/user/chuva-jau/v2/data/sarjeta.json','w'),separators=(',',':'))

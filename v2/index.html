@@ -226,7 +226,8 @@ async function sarjeta(){
   const lon=new Float64Array(n),lat=new Float64Array(n),z=new Float32Array(n),adj=Array.from({length:n},()=>[]);
   s.n.forEach((v,i)=>{lon[i]=s.x0+v[0]/1e5;lat[i]=s.y0+v[1]/1e5;z[i]=v[2]});
   for(const[a,b,k]of s.e){adj[a].push(b,k);adj[b].push(a,k)}
-  SJ={lon,lat,z,adj,nomes:s.nomes,n};
+  const livre=new Map((s.l||[]).map(([a,b])=>[a,b]));
+  SJ={lon,lat,z,adj,nomes:s.nomes,n,livre};
 }
 const celula=(lo,la)=>[Math.floor((la-G.y0)/G.dy),Math.floor((lo-G.x0)/G.dx)];
 const ehCanal=(r,c)=>r>=0&&c>=0&&r<G.h&&c<G.w&&(G.px[(r*G.w+c)*4]>>4)>=1;
@@ -257,6 +258,8 @@ function rota(lon,lat){
       const dx=(X[v]-X[cur])*1.028,dy=(Y[v]-Y[cur])*1.105,L=Math.hypot(dx,dy)||1,al=d?(dx*d[1]-dy*d[0])/L:0,sc=dz-al*.5;
       if(sc<bs){bs=sc;best=v;bk=adj[cur][j+1]}}
     if(best>=0){anda(X[best],Y[best],(z[cur]-z[best])/10,0,bk);vis.add(best);cur=best;continue}
+    const lv=SJ.livre.get(cur); // sem descida pela rua: atravessa terreno sem construção (área verde, lote vazio) até a rua mais baixa
+    if(lv!=null&&!vis.has(lv)){anda(X[lv],Y[lv],(z[cur]-z[lv])/10,2,null);vis.add(lv);cur=lv;continue}
     const tb=transbordo(cur,vis);
     if(tb){for(const q of tb){let k=null;for(let j=0;j<adj[cur].length;j+=2)if(adj[cur][j]===q)k=adj[cur][j+1];anda(X[q],Y[q],Math.max(0,(z[cur]-z[q])/10),0,k);vis.add(q);cur=q}continue}
     // sem saída pela rua: o terreno desce por dentro da quadra (fundo de vale, quase sempre com galeria ou córrego canalizado)
@@ -279,7 +282,7 @@ async function gota(lon,lat,busca){
   if(!p||p.pts.length<3){$('resB').textContent='Fora da área calculada';$('resD').textContent='Toque mais perto da cidade.';$('resC').textContent='';$('res').classList.add('on');return}
   const all=p.pts.map(q=>[q[0],q[1]]);
   const bb=new maplibregl.LngLatBounds(all[0],all[0]); all.forEach(q=>bb.extend(q));
-  const foraF=[];if(p.fora){let seg=null;p.fora.forEach((f,i)=>{if(f){if(!seg){seg=[all[Math.max(0,i-1)]];foraF.push(seg)}seg.push(all[i])}else if(seg){seg.push(all[i]);seg=null}})}
+  const foraF=[];if(p.fora){let seg=null;p.fora.forEach((f,i)=>{if(f===1){if(!seg){seg=[all[Math.max(0,i-1)]];foraF.push(seg)}seg.push(all[i])}else if(seg){seg.push(all[i]);seg=null}})}
   map.getSource('fora').setData({type:'FeatureCollection',features:[]});
   const marcas=[{type:'Feature',geometry:{type:'Point',coordinates:all[0]},properties:{ini:true,t:'',fim:false}}];
   for(let m=10;m<p.min-3;m+=10){const q=p.pts.reduce((a,b)=>Math.abs(b[2]-m)<Math.abs(a[2]-m)?b:a);marcas.push({type:'Feature',geometry:{type:'Point',coordinates:[q[0],q[1]]},properties:{t:m+' min',ini:false,fim:false}})}
@@ -300,6 +303,7 @@ async function gota(lon,lat,busca){
   if(temCor&&mc>=3&&mc<min-2)det.push(`Antes, passa por um córrego aos ${mc} min.`);
   const ru=(p.ruas||[]).slice(0,3);
   if(ru.length)det.push('Corre pela '+ru.map(r=>r.s>=7?`<b>${esc(r.nm)}</b>`:`<span style="color:var(--ink)">${esc(r.nm)}</span>`).join(', pela ').replace(/, pela ([^,]*)$/,' e pela $1')+'.'+(ru.some(r=>r.s>=7)?' Em laranja, rua íngreme: enxurrada mais forte.':''));
+  if(p.fora&&p.fora.includes(2))det.push('Em um trecho a água atravessa terreno sem construção até a rua de baixo.');
   if(foraF.length)det.push('No tracejado, o terreno desce por dentro da quadra: ali costuma haver galeria ou córrego canalizado.');
   $('resD').innerHTML=det.join(' ');
   $('res').classList.add('on');
