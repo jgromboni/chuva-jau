@@ -49,9 +49,11 @@ def main():
             if not c: continue
             e = est.setdefault(c, {'cod': c, 'cidade': cidade})
             e.update(nome=r.get('nome') or e.get('nome'), lat=crd(r.get('latitude')) or e.get('lat'), lon=crd(r.get('longitude')) or e.get('lon'))
-            if r.get('id_sensor') is not None:
-                e.setdefault('sensores', [])
-                if r['id_sensor'] not in e['sensores']: e['sensores'].append(r['id_sensor'])
+            sid = r.get('id_sensor')
+            if sid is not None:
+                ul = e.setdefault('ultimo', {})
+                k = str(sid); dh = r.get('datahora') or ''
+                if k not in ul or dh >= ul[k][1]: ul[k] = [num(r.get('valor')), dh]
         q = urllib.parse.urlencode({'codibge': ibge})
         try: acc = rows(req(f'{BASE}/pcds-acum/acumulados-recentes?{q}', headers=H))
         except Exception as e: print('acumulados', cidade, type(e).__name__, getattr(e, 'code', '')); acc = []
