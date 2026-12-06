@@ -17,7 +17,7 @@
 :root{--bg:#0a0e13;--ink:#eef3f7;--mute:#93a1ad;--agua:#47d7ff;--enx:#ff7a3d;--glass:rgba(14,20,27,.62);--edge:rgba(255,255,255,.09)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+html,body{margin:0;height:100%;height:100dvh;position:fixed;inset:0;overscroll-behavior:none;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
 #map{position:absolute;inset:0}
 .glass{background:var(--glass);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border:1px solid var(--edge);border-radius:18px}
 .top{position:absolute;left:max(16px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));padding:16px 20px;max-width:440px}
@@ -69,6 +69,7 @@ h1{font:700 27px/1.08 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
 #clH{width:100%;height:auto}
 .pl{display:flex;justify-content:space-between;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--edge);color:var(--ink);font:14px Inter,sans-serif;padding:9px 0;cursor:pointer;text-align:left}
 .pl span:last-child{color:var(--mute);white-space:nowrap}.pl:hover span:first-child{text-decoration:underline}
+.plD{padding:8px 0 12px;border-bottom:1px solid var(--edge)}.plD .acc{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;color:var(--mute)}.plD .acc b{color:var(--ink)}.plD svg{width:100%;height:auto;margin-top:6px}.plL{font-size:12px;color:var(--mute);min-height:16px}.pl[aria-expanded=true] span:first-child{color:var(--agua)}
 .pBtn{margin-top:18px;width:100%;font:600 14px Inter,sans-serif;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--edge);border-radius:12px;padding:11px;cursor:pointer}
 .pBtn[aria-pressed=true]{border-color:#6fd38a;background:rgba(111,211,138,.15)}
 .sim{margin-top:12px;padding:12px;border:1px solid var(--edge);border-radius:12px;background:rgba(255,255,255,.03)}
@@ -100,7 +101,7 @@ h1{font:700 27px/1.08 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
 #est .lt{font-size:12.5px;color:var(--mute);min-height:18px;margin-top:2px}
 #est .lt b{color:var(--ink)}
 .maplibregl-ctrl-attrib{background:rgba(10,14,19,.6)!important;color:#93a1ad}.maplibregl-ctrl-attrib a{color:#b9c6d1}
-@media(max-width:720px){#alerta{font-size:13px}.maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{display:none}.hud{flex-direction:column;align-items:stretch;gap:8px}.esq{max-width:none}.dir{width:auto}.ico{width:46px;height:46px}
+@media(max-width:720px){#alerta{font-size:13px}#res{max-height:46dvh;overflow-y:auto;padding:12px 14px}#res .big{font-size:19px!important}#res .casaV{font-size:13px;margin-top:8px}#res .det{font-size:12.5px}#res .end{font-size:12px}#painel{width:100%;border-radius:0}.maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{display:none}.hud{flex-direction:column;align-items:stretch;gap:8px}.esq{max-width:none}.dir{width:auto}.ico{width:46px;height:46px}
   .cam{width:auto;align-self:stretch}
   #est{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px)}#est .big{font-size:21px}
   .busca{position:fixed!important;bottom:max(14px,env(safe-area-inset-bottom));left:16px;right:16px;z-index:4}
@@ -180,6 +181,8 @@ const map=new maplibregl.Map({container:'map',center:[-48.556,-22.293],zoom:13.6
     ]},
 });
 clima(); setInterval(clima,10*60e3);
+// no celular, o teclado e o scrollIntoView podiam rolar a página inteira e deixar uma faixa preta: trava em 0
+for(const el of [window,document.body,document.documentElement])el.addEventListener('scroll',()=>{if(window.scrollY||document.body.scrollTop||document.documentElement.scrollTop){window.scrollTo(0,0);document.body.scrollTop=0;document.documentElement.scrollTop=0}},{passive:true});
 window.JM={map,estacao:c=>estacao(c),rota:(a,b)=>rota(a,b),inundar:L=>inundar(L),est:()=>({HG:!!HG,L:CHEIA_L,src:!!map.getSource('cheia'),lay:!!map.getLayer('cheia')})};
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
 
@@ -426,7 +429,11 @@ async function rio(){
         :PV?.valida?(([tp,m,lo,hi])=>`às ${HM(tp)}: <b style="color:${hi>=LEITO?'#ff7a3d':'#eef3f7'}">~${M(m)} m</b> (${M(lo)} a ${M(hi)})`)(PV.prev[PV.prev.length-1]):'')+(n.length>1?linha(n,PV?.valida?PV.prev:null,es,true)+'<div id="rioL" style="min-height:18px;font-size:12.5px"></div>':'');
       const sv=$('rioX').querySelector('svg');if(sv){const mv=ev=>{const r=ev.target.closest('[data-t]');$('rioL').innerHTML=r?`<b>${r.dataset.t}</b>`:''};sv.addEventListener('pointermove',mv);sv.addEventListener('pointerdown',mv);sv.addEventListener('pointerleave',()=>$('rioL').textContent='')}}
     $('pPluv').innerHTML=D.estacoes.filter(x=>/A$/.test(x.cod)&&x.cidade==='Jaú').map(x=>`<button class="pl" data-cod="${x.cod}"><span>${esc(x.nome)}</span><span>${x.acc1hr>0?`<b style="color:#47d7ff">${N1(x.acc1hr)} mm/h</b> · `:''}${N1(x.acc24hr??0)} mm em 24 h</span></button>`).join('');
-    $('pPluv').querySelectorAll('.pl').forEach(b=>b.onclick=()=>{if(innerWidth<720)painel(false);estacao(b.dataset.cod)});
+    $('pPluv').querySelectorAll('.pl').forEach(b=>b.onclick=()=>{const nx=b.nextElementSibling;if(nx?.classList.contains('plD')){nx.remove();b.setAttribute('aria-expanded','false');return}
+      $('pPluv').querySelectorAll('.plD').forEach(d=>d.remove());$('pPluv').querySelectorAll('.pl').forEach(x=>x.setAttribute('aria-expanded','false'));
+      const e=D.estacoes.find(x=>x.cod===b.dataset.cod);const d=document.createElement('div');d.className='plD';
+      d.innerHTML=`<div class="acc">${[['1 h','acc1hr'],['3 h','acc3hr'],['6 h','acc6hr'],['12 h','acc12hr'],['24 h','acc24hr'],['72 h','acc72hr']].filter(([,k])=>e[k]!=null).map(([n,k])=>`<span>${n} <b>${N1(e[k])} mm</b></span>`).join('')}</div>`+(e.chuva?.length?barras(e.chuva,340):'')+'<div class="plL"></div>';
+      b.after(d);b.setAttribute('aria-expanded','true');const sv=d.querySelector('svg');if(sv){const mv=ev=>{const r=ev.target.closest('[data-t]');d.querySelector('.plL').innerHTML=r?`<b>${r.dataset.t}</b>`:'Chuva por hora, últimas 72 h'};mv({target:sv});sv.addEventListener('pointermove',mv);sv.addEventListener('pointerdown',mv)}});
     const F=D.estacoes.filter(x=>x.lat&&x.lon&&x.cidade==='Jaú').map(x=>{const hid=/H$/.test(x.cod);const nv=hid&&x.nivel?.length?x.nivel[x.nivel.length-1][1]:null;
       return{type:'Feature',geometry:{type:'Point',coordinates:[x.lon,x.lat]},properties:{cod:x.cod,tipo:hid?'h':'p',mm:x.acc24hr??0,rot:hid?(PV?.estimado&&x.nivel?.length&&Date.now()-Date.parse(x.nivel[x.nivel.length-1][0])>3*36e5?`rio ~${M(PV.estimado.m)} m (estimado)`:nv!=null?`rio ${M(nv)} m`:'régua do rio'):`${Math.round(x.acc24hr??0)} mm em 24 h`}}});
     map.getSource('pluv')?.setData({type:'FeatureCollection',features:F});
@@ -454,8 +461,8 @@ function eixoDias(t0,W,x,H=104){let o='';const off=t0-local(t0).getTime(), d=loc
   for(;d.getTime()+off<t0+72*36e5;d.setDate(d.getDate()+1)){const X=x(d.getTime()+off);if(X>W-36)continue;
     o+=`<line x1="${X}" x2="${X}" y1="6" y2="${H}" stroke="#2a3540"/><text x="${X+4}" y="${H+14}" fill="#93a1ad" font-size="11">${DIAS[d.getDay()]} ${d.getDate()}</text>`}
   return o}
-function barras(ser){
-  const W=560,H=104, agora=Date.now(), t0=Math.floor((agora-72*36e5)/36e5)*36e5, bw=W/72, m=new Map(ser.map(([t,v])=>[Math.floor(Date.parse(t)/36e5),v]));
+function barras(ser,W=560){
+  const H=104, agora=Date.now(), t0=Math.floor((agora-72*36e5)/36e5)*36e5, bw=W/72, m=new Map(ser.map(([t,v])=>[Math.floor(Date.parse(t)/36e5),v]));
   const vals=[...Array(72)].map((_,i)=>[t0+i*36e5,m.get(t0/36e5+i)]);
   const mx=Math.max(5,...vals.map(v=>v[1]||0)), top=Math.ceil(mx/5)*5, y=v=>H-(v/top)*(H-14);
   const x=t=>(t-t0)/(72*36e5)*W;
@@ -659,7 +666,7 @@ async function analisar(lon,lat,nome,busca){
     const barra=[0,1,2,3].map(i=>`<i style="flex:none;width:14px;height:6px;border-radius:2px;background:${i<=nv?COR[nv]:'#2a3540'}"></i>`).join('');
     const pq=[`chega aqui a água de ${AREA(e.ha)}${e.n>=30?` (${e.n.toLocaleString('pt-BR')} construções)`:''}`];
     if(sl>=3)pq.push(`numa rua com ${sl}% de inclinação`);
-    html+=`<div class="enx" style="align-items:flex-start"><span style="display:flex;gap:3px;margin-top:6px">${barra}</span><span><b style="color:${COR[nv]}">Chance de enxurrada forte: ${NV[nv]}</b><br><span style="color:var(--mute)">${pq.join(', ')}.${RAIN>0?' Está chovendo agora.':''}</span></span></div>`}
+    html+=`<div class="enx" style="align-items:flex-start"><span style="display:flex;flex:none;gap:3px;margin-top:6px">${barra}</span><span><b style="color:${COR[nv]}">Chance de enxurrada forte: ${NV[nv]}</b><br><span style="color:var(--mute)">${pq.join(', ')}.${RAIN>0?' Está chovendo agora.':''}</span></span></div>`}
   $('resC').innerHTML=topo+html;
 }
 let END=null,EIX=null;
