@@ -1,6 +1,6 @@
 """Coleta os pluviômetros do Cemaden (PED) de Jaú e da bacia e grava data/cemaden.json.
 Credenciais vêm dos secrets CEMADEN_EMAIL e CEMADEN_SENHA; nunca são impressas."""
-import json, os, sys, urllib.request, urllib.parse, datetime
+import json, os, sys, time, urllib.request, urllib.parse, datetime
 MUNIS = {'3525300': 'Jaú', '3514106': 'Dois Córregos'}
 AUTH = ['https://sgaa.cemaden.gov.br/SGAA/rest/controle-token/tokens',
         'https://ped.cemaden.gov.br/SGAA/rest/controle-token/tokens']
@@ -79,6 +79,7 @@ def main():
     agora = datetime.datetime.now(datetime.timezone.utc)
     for e in est.values():
         if not e['cod'].endswith('H') or e.get('offset') is None: continue
+        time.sleep(5)
         q = urllib.parse.urlencode({'rede': 11, 'codigo': e['cod'], 'sensor': 20,
                                     'inicio': (agora - datetime.timedelta(hours=72)).strftime('%Y%m%d%H%M'), 'fim': agora.strftime('%Y%m%d%H%M')})
         try:
@@ -93,17 +94,38 @@ def main():
             e['nivel'] = ser
             print('nível', e['cod'], len(ser), 'leituras', ser[-1] if ser else '')
         except Exception as x: print('nível', e['cod'], type(x).__name__, getattr(x, 'code', ''))
+    # chuva hora a hora das últimas 72 h (sensor 10, mm a cada 10 min) para o gráfico de cada pluviômetro
+    for e in est.values():
+        if not e['cod'].endswith('A') or e['cidade'] != 'Jaú': continue
+        time.sleep(5)
+        q = urllib.parse.urlencode({'rede': 11, 'codigo': e['cod'], 'sensor': 10,
+                                    'inicio': (agora - datetime.timedelta(hours=72)).strftime('%Y%m%d%H%M'), 'fim': agora.strftime('%Y%m%d%H%M')})
+        try:
+            r = urllib.request.Request(f'{BASE}/pcds/dados_pcd?{q}', headers={'token': t, 'User-Agent': 'chuva-jau/1.0'})
+            txt = urllib.request.urlopen(r, timeout=60).read().decode('utf-8', 'replace')
+            hr = {}
+            for ln in txt.splitlines():
+                c = ln.split(';')
+                if len(c) >= 9 and c[0] == e['cod']:
+                    try: v = float(c[8])
+                    except ValueError: continue
+                    if 0 <= v < 150: k = c[6][:13].replace(' ', 'T') + ':00Z'; hr[k] = hr.get(k, 0) + v
+            e['chuva'] = [[k, round(v, 1)] for k, v in sorted(hr.items())]
+            print('chuva', e['cod'], len(hr), 'horas')
+        except Exception as x: print('chuva', e['cod'], type(x).__name__, getattr(x, 'code', ''))
     out = {'atualizado': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'),
            'fonte': 'Cemaden/MCTI - Plataforma de Entrega de Dados', 'estacoes': sorted(est.values(), key=lambda e: e['cod'])}
     print(len(est), 'estações;', sum(1 for e in est.values() if e.get('acc24hr') is not None), 'com acumulado')
     if not est: sys.exit('nenhuma estação retornada')
-    try:
+    CAD = OUT.replace('cemaden.json', 'cemaden_cadastro.json')
+    if not os.path.exists(CAD):
+      try:
         sens = {}
         for tp in (1, 2, 3):
             try: sens[tp] = req(f'{BASE}/pcds-cadastro/sensores?' + urllib.parse.urlencode({'id_tipoestacao': tp}), headers=H)
             except Exception as e: print('sensores', tp, type(e).__name__, getattr(e, 'code', ''))
-        json.dump({'cadastro': cad, 'sensores': sens}, open(OUT.replace('cemaden.json', 'cemaden_cadastro.json'), 'w'), ensure_ascii=False, indent=1)
-    except Exception as e: print('cadastro dump', type(e).__name__)
+        json.dump({'cadastro': cad, 'sensores': sens}, open(CAD, 'w'), ensure_ascii=False, indent=1)
+      except Exception as e: print('cadastro dump', type(e).__name__)
     json.dump(out, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
 
 if __name__ == '__main__':

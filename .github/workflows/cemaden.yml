@@ -1,30 +1,46 @@
 name: Pluviômetros Cemaden
+# Coleta a cada 10 min dentro de um job de ~5h45 que, no fim, dispara a si mesmo.
+# O cron fica como reserva caso a corrente pare.
 on:
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '7 */3 * * *'
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: cemaden
   cancel-in-progress: false
 jobs:
   coleta:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Coletar
+      - name: Coletar a cada 10 min
         env:
           CEMADEN_EMAIL: ${{ secrets.CEMADEN_EMAIL }}
           CEMADEN_SENHA: ${{ secrets.CEMADEN_SENHA }}
-        run: python scripts/cemaden.py
-      - name: Gravar
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/cemaden.json data/cemaden_cadastro.json 2>/dev/null || git add data/cemaden.json
-          git diff --cached --quiet || (git commit -m "Pluviômetros Cemaden" && git push)
+          fim=$((SECONDS + 20400))
+          while [ $SECONDS -lt $fim ]; do
+            git pull -q --rebase origin main || true
+            python scripts/cemaden.py || echo "coleta falhou"
+            if [ -f scripts/prever.py ] && [ -f data/modelo.json ]; then python scripts/prever.py || echo "previsão falhou"; fi
+            for f in data/cemaden.json data/cemaden_cadastro.json data/previsao.json; do [ -f $f ] && git add $f; done
+            if ! git diff --cached --quiet; then
+              git commit -q -m "Pluviômetros Cemaden"
+              for i in 1 2 3; do git push -q && break || (git pull -q --rebase origin main; sleep 5); done
+            fi
+            sleep 600
+          done
+      - name: Continuar a corrente
+        if: success() || failure()   # cancelar o job encerra a corrente
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run cemaden.yml --ref main

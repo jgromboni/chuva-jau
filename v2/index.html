@@ -16,6 +16,7 @@
    LAYOUT  mapa em tela cheia; vidro fosco em cima (pergunta) e embaixo (resposta); painel "minha casa" à direita */
 :root{--bg:#0a0e13;--ink:#eef3f7;--mute:#93a1ad;--agua:#47d7ff;--enx:#ff7a3d;--glass:rgba(14,20,27,.62);--edge:rgba(255,255,255,.09)}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
 #map{position:absolute;inset:0}
 .glass{background:var(--glass);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border:1px solid var(--edge);border-radius:18px}
@@ -25,9 +26,9 @@ h1{font:700 32px/1.05 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
 .top p b{color:var(--agua);font-weight:600}
 .rio{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));padding:10px 14px;font-size:13px;display:flex;gap:8px;align-items:center}
 .rio i{width:8px;height:8px;border-radius:50%;background:var(--agua);box-shadow:0 0 10px var(--agua)}
-#res{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;transition:.4s;padding:16px 20px;width:min(560px,calc(100% - 32px));pointer-events:none}
+#res{z-index:3;position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;transition:.4s;padding:16px 20px;width:min(560px,calc(100% - 32px));pointer-events:none}
 #res.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-#res .big{font:700 26px/1.1 "Inter Tight",sans-serif;letter-spacing:-.01em}
+#res .big{padding-right:30px;font:700 26px/1.1 "Inter Tight",sans-serif;letter-spacing:-.01em}
 #res .big em{font-style:normal;color:var(--agua)}
 #res .det{margin-top:6px;color:var(--mute);font-size:13.5px}
 #res .det b{color:var(--enx);font-weight:600}
@@ -44,25 +45,77 @@ h1{font:700 32px/1.05 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
 #res .enx i{flex:none;width:10px;height:3px;background:#ff7a3d}
 #res .casaV .chip{flex:none;width:10px;height:10px;border-radius:50%}
 .radarB{position:absolute;right:max(16px,env(safe-area-inset-right));top:124px;font:600 14px Inter,sans-serif;color:var(--ink);padding:10px 14px;min-height:42px;cursor:pointer}.radarB[aria-pressed=true]{background:rgba(71,215,255,.22);border-color:#47d7ff}
-.leg{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));padding:10px 14px;font-size:12px;color:var(--mute);display:grid;gap:5px}
+.leg{z-index:3;position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));padding:10px 14px;font-size:12px;color:var(--mute);display:grid;gap:5px}
 .leg span{display:flex;align-items:center;gap:8px}
 .leg i{display:inline-block;width:18px;height:4px;border-radius:2px}
+.hud{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;z-index:3}
+.hud>*{pointer-events:auto}.hud .top{position:static}
+.dir{display:flex;flex-direction:column;gap:8px;width:310px}
+.dir .busca{position:static;width:auto}
+.clima{padding:12px 14px;display:grid;gap:6px}
+.cl1{display:flex;align-items:baseline;gap:10px}.cl1 b{font:700 26px/1 "Inter Tight",sans-serif}.cl1 span{color:var(--ink);font-size:14px}
+.cl2{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;text-align:left;cursor:pointer;font-family:inherit}
+.cl2 i{width:8px;height:8px;border-radius:50%;background:var(--agua);box-shadow:0 0 10px var(--agua);flex:none}.cl2:hover{color:var(--ink)}
+.cl3{display:flex;align-items:flex-end;gap:8px;font-size:11.5px;color:var(--mute)}.cl3 svg{flex:1;height:30px}
+.clP{font-size:13px;color:var(--ink)}.clP:empty{display:none}
+.clima.chove{border-color:rgba(71,215,255,.55);box-shadow:0 0 24px rgba(71,215,255,.18)}
+.camB{font:600 14px Inter,sans-serif;color:var(--ink);padding:10px 14px;min-height:42px;cursor:pointer;display:flex;gap:8px;align-items:center;justify-content:center}
+.camB[aria-expanded=true]{border-color:#47d7ff}
+.cam{padding:8px 6px;display:grid}
+.cam label{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;cursor:pointer;font-size:14px}
+.cam label:hover{background:rgba(255,255,255,.05)}
+.cam .sw{margin-left:auto;appearance:none;width:34px;height:20px;border-radius:10px;background:#2a3540;position:relative;cursor:pointer;flex:none;transition:.2s}
+.cam .sw::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#93a1ad;transition:.2s}
+.cam .sw:checked{background:rgba(71,215,255,.45)}.cam .sw:checked::after{left:17px;background:#fff}
+.cam .sw:focus-visible{outline:2px solid var(--agua);outline-offset:2px}
+.cam .k{width:14px;height:14px;border-radius:4px;flex:none}
+.cam small{display:block;color:var(--mute);font-size:11.5px;padding:6px 8px 2px}
+#chuva{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity 1.2s}#chuva.on{opacity:1}
+#flash{position:absolute;inset:0;pointer-events:none;z-index:2;background:#dfe9ff;opacity:0}
+.x{position:absolute;right:10px;top:8px;width:32px;height:32px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer;border-radius:8px}.x:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+#est{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;transition:.4s;padding:16px 20px 12px;width:min(600px,calc(100% - 32px));pointer-events:none;z-index:3}
+#est.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#est .end{font-size:12.5px;color:var(--mute);margin-bottom:4px}
+#est .big{font:700 26px/1.1 "Inter Tight",sans-serif;padding-right:30px}#est .big em{font-style:normal;color:var(--agua)}
+#est .acc{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:13px;color:var(--mute)}#est .acc b{color:var(--ink);font-weight:600}
+#est svg{width:100%;height:auto;margin-top:10px;display:block}
+#est .lt{font-size:12.5px;color:var(--mute);min-height:18px;margin-top:2px}
+#est .lt b{color:var(--ink)}
 .maplibregl-ctrl-attrib{background:rgba(10,14,19,.6)!important;color:#93a1ad}.maplibregl-ctrl-attrib a{color:#b9c6d1}
-@media(max-width:720px){.radarB{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);right:16px;font-size:13px;padding:8px 12px}#res{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 118px)!important}h1{font-size:22px}.top{right:16px;max-width:none;padding:12px 14px}.top p{display:none}.rio{display:none}.busca{top:auto;bottom:max(14px,env(safe-area-inset-bottom));left:16px;right:16px;width:auto}
+@media(max-width:720px){.maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{display:none}.hud{flex-direction:column;align-items:stretch;gap:8px}.dir{width:auto}.clima{padding:10px 12px}.cl1 b{font-size:22px}.cl3{display:none}
+  .camB{position:fixed;right:16px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);padding:8px 12px;font-size:13px;z-index:4}
+  .cam{position:fixed;right:16px;left:16px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 118px);z-index:5}
+  #est{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 118px)}#est .big{font-size:21px}
+  .busca{position:fixed!important;bottom:max(14px,env(safe-area-inset-bottom));left:16px;right:16px;z-index:4}
+.radarB{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);right:16px;font-size:13px;padding:8px 12px}#res{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 118px)!important}h1{font-size:22px}.top{right:16px;max-width:none;padding:12px 14px}.top p{display:none}.rio{display:none}.busca{top:auto;bottom:max(14px,env(safe-area-inset-bottom));left:16px;right:16px;width:auto}
   #res{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px)}#res .big{font-size:21px}.leg{display:none}}
 </style>
 </head>
 <body>
 <div id="map" aria-label="Mapa 3D de Jaú: toque para ver o caminho da chuva até o rio"></div>
+<canvas id="chuva" aria-hidden="true"></canvas><div id="flash" aria-hidden="true"></div>
+<div class="hud">
 <div class="top glass"><h1>Para onde vai a chuva que cai na sua rua?</h1><p>Toque em qualquer ponto de Jaú: veja para onde vai a água e se ali alaga.</p></div>
-<div class="rio glass" id="rio" hidden><i></i><span id="rioT"></span></div>
-<button class="radarB glass" id="bRad" aria-pressed="false">Ver a chuva agora (radar)</button>
-<form class="busca glass" id="fc"><input id="end" placeholder="Buscar endereço" autocomplete="street-address" aria-label="Buscar endereço"><button aria-label="Buscar">→</button></form>
-<div id="res" class="glass" aria-live="polite"><div class="end" id="resE"></div><div class="big" id="resB"></div><div class="casaV" id="resC"></div><div class="det" id="resD"></div></div>
+<div class="dir">
+  <section class="clima glass" id="clima" aria-label="Clima agora em Jaú">
+    <div class="cl1"><b id="clT">--°</b><span id="clC">Clima agora</span></div>
+    <div class="clP" id="clP"></div>
+    <button class="cl2" id="clR" hidden><i></i><span id="rioT"></span></button>
+    <div class="cl3"><svg id="clH" viewBox="0 0 240 30" preserveAspectRatio="none" role="img" aria-label="Chuva prevista nas próximas 12 horas"></svg><span>próx. 12 h</span></div>
+  </section>
+  <form class="busca glass" id="fc"><input id="end" placeholder="Buscar endereço" autocomplete="street-address" aria-label="Buscar endereço"><button aria-label="Buscar">→</button></form>
+  <button class="camB glass" id="bCam" aria-expanded="false" aria-controls="cam"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 16 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>Camadas</button>
+  <div class="cam glass" id="cam" hidden></div>
+</div>
+</div>
+<div id="est" class="glass" aria-live="polite"><button class="x" data-fecha="est" aria-label="Fechar">×</button><div class="end" id="estE"></div><div class="big" id="estB"></div><div class="acc" id="estA"></div><div id="estG"></div><div class="lt" id="estL"></div></div>
+<div id="res" class="glass" aria-live="polite"><button class="x" data-fecha="res" aria-label="Fechar">×</button><div class="end" id="resE"></div><div class="big" id="resB"></div><div class="casaV" id="resC"></div><div class="det" id="resD"></div></div>
 <div class="leg glass">
   <span><i style="background:#47d7ff;box-shadow:0 0 8px #47d7ff"></i>caminho da água</span>
-  <span><i style="background:#ff7a3d"></i>rua íngreme: enxurrada forte</span>
-  <span><i style="background:#1d6f8f;height:10px;width:10px;border-radius:2px"></i>casa no fundo de vale</span>
+  <span data-l="ing"><i style="background:#ff7a3d"></i>rua íngreme: enxurrada forte</span>
+  <span data-l="fv"><i style="background:#1d6f8f;height:10px;width:10px;border-radius:2px"></i>casa no fundo de vale</span>
+  <span data-l="risco"><i style="background:#ff5a3d;height:10px;width:10px;border-radius:50%"></i>ponto que alaga (Defesa Civil)</span>
+  <span data-l="pluv"><i style="background:#47d7ff;height:10px;width:10px;border-radius:50%"></i>pluviômetro: toque para ver</span>
 </div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -90,6 +143,8 @@ const map=new maplibregl.Map({container:'map',center:[-48.556,-22.293],zoom:13.6
         paint:{'fill-extrusion-color':'#1a222b','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.9}}
     ]},
 });
+clima(); setInterval(clima,10*60e3);
+window.JM={map,estacao:c=>estacao(c)};
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
 
 // grade de escoamento (D8) codificada em PNG: R = direção + 16·classe; G,B = cota×10
@@ -154,8 +209,11 @@ map.on('load',async()=>{
   map.addLayer({id:'pluv',type:'circle',source:'pluv',paint:{'circle-radius':5,'circle-color':['case',['==',['get','tipo'],'h'],'#ffffff','#47d7ff'],'circle-stroke-color':'#0a0e13','circle-stroke-width':1.5}});
   map.addLayer({id:'pluv-t',type:'symbol',source:'pluv',layout:{'text-field':['get','rot'],'text-font':['Noto Sans Bold'],'text-size':12,'text-offset':[0,-1.5],'text-allow-overlap':true},paint:{'text-color':'#eef3f7','text-halo-color':'#0a0e13','text-halo-width':1.8}});
   setInterval(rio,5*60e3);
-  map.on('click',e=>analisar(e.lngLat.lng,e.lngLat.lat,null,false));
-  rio();
+  map.on('click',e=>{const f=map.getLayer('pluv')&&map.getLayoutProperty('pluv','visibility')!=='none'?map.queryRenderedFeatures([[e.point.x-14,e.point.y-14],[e.point.x+14,e.point.y+14]],{layers:['pluv','pluv-t']}):[];
+    if(f.length){estacao(f[0].properties.cod);return}
+    analisar(e.lngLat.lng,e.lngLat.lat,null,false)});
+  for(const l of ['pluv','pluv-t']){map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='')}
+  camadas(); rio();
   if(!reduz) map.easeTo({bearing:-8,duration:9000,easing:t=>t});
 });
 
@@ -202,28 +260,185 @@ function ingremesNoCaminho(all){
 }
 
 // ---------- radar (RainViewer: IPMet/Bauru e outros) ----------
-let RF=[],RI=0,RT=null,RH=null;
-$('bRad').onclick=async()=>{const on=$('bRad').getAttribute('aria-pressed')!=='true';$('bRad').setAttribute('aria-pressed',on);
-  if(!on){clearInterval(RT);RF.forEach(id=>map.setPaintProperty(id,'raster-opacity',0));$('bRad').textContent='Ver a chuva agora (radar)';return}
+let RF=[],RI=0,RT=null;
+async function radar(on){
+  if(!on){clearInterval(RT);RF.forEach(id=>map.getLayer(id)&&map.setPaintProperty(id,'raster-opacity',0));radarRot('');return}
   try{const r=await (await fetch('https://api.rainviewer.com/public/weather-maps.json')).json();const past=r.radar.past.slice(-12);
     RF.forEach(id=>{if(map.getLayer(id))map.removeLayer(id);if(map.getSource(id))map.removeSource(id)});RF=[];
     past.forEach(p=>{const id='r'+p.time;map.addSource(id,{type:'raster',tiles:[r.host+p.path+'/256/{z}/{x}/{y}/2/1_1.png'],tileSize:256,maxzoom:7});
       map.addLayer({id,type:'raster',source:id,paint:{'raster-opacity':0,'raster-opacity-transition':{duration:0},'raster-resampling':'linear'}},'ing-glow');RF.push(id)});
     map.easeTo({zoom:10.6,pitch:45,center:[-48.48,-22.33],duration:reduz?0:1500});
     clearInterval(RT);RI=0;RT=setInterval(()=>{const k=Math.min(RI,RF.length-1);RF.forEach((id,i)=>map.setPaintProperty(id,'raster-opacity',i===k?.75:0));
-      const t=new Date(past[k].time*1e3).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});$('bRad').textContent=`Radar ${t}${k===RF.length-1?' (último)':''}`;RI=(RI+1)%(RF.length+4)},500);
-  }catch(e){$('bRad').textContent='Radar indisponível'}};
+      radarRot(`radar ${HM(past[k].time*1e3)}${k===RF.length-1?' (último)':''}`);RI=(RI+1)%(RF.length+4)},500);
+  }catch(e){radarRot('radar indisponível')}
+}
+function radarRot(t){const el=document.querySelector('#cam [data-k=radar] .rt');if(el)el.textContent=t}
+const HM=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});
+const N1=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:1});
 
-// ---------- rio agora ----------
+// ---------- camadas ----------
+const CAM=[
+  ['risco','Pontos que alagam','#ff5a3d',['risco-halo','risco','risco-t'],1],
+  ['ing','Ruas íngremes (enxurrada)','#ff7a3d',['ing-glow','ing'],1],
+  ['fv','Casas no fundo de vale','#1d8fb8',['fv'],1],
+  ['pluv','Pluviômetros e régua do rio','#47d7ff',['pluv-glow','pluv','pluv-t'],1],
+  ['radar','Radar de chuva (últimas 2 h)','#6fd38a',null,0],
+  ['anima','Chuva caindo na tela','#b9d9ff',null,1],
+  ['nomes','Nomes das ruas','#dfe7ee',['ruas-nome'],1],
+  ['predios','Prédios','#3a4855',['predios'],1],
+  ['relevo','Relevo em 3D','#5d7891',null,1]];
+let EST={};try{EST=JSON.parse(localStorage.getItem('camadas')||'{}')}catch(e){}
+const ligada=k=>k==='radar'?!!EST.radar:(EST[k]??CAM.find(c=>c[0]===k)[4])!==0;
+function aplica(k){const on=ligada(k), c=CAM.find(x=>x[0]===k);
+  if(c[3])c[3].forEach(id=>map.getLayer(id)&&map.setLayoutProperty(id,'visibility',on?'visible':'none'));
+  if(k==='radar')radar(on);
+  if(k==='relevo')map.setTerrain(on?{source:'dem',exaggeration:1.6}:null);
+  if(k==='anima')chuvaTela();
+  document.querySelectorAll(`.leg [data-l=${k}]`).forEach(el=>el.hidden=!on);
+}
+function camadas(){
+  EST.radar=0;
+  $('cam').innerHTML=CAM.map(([k,n,cor])=>`<label data-k="${k}"><i class="k" style="background:${cor}"></i><span>${n}<small class="rt" style="padding:0"></small></span><input type="checkbox" role="switch" class="sw" ${ligada(k)?'checked':''}></label>`).join('')+'<small>Toque num pluviômetro para ver a chuva hora a hora.</small>';
+  $('cam').querySelectorAll('input').forEach(inp=>inp.onchange=()=>{const k=inp.closest('label').dataset.k;EST[k]=inp.checked?1:0;try{localStorage.setItem('camadas',JSON.stringify({...EST,radar:0}))}catch(e){}aplica(k)});
+  CAM.forEach(c=>aplica(c[0]));
+}
+$('bCam').onclick=()=>{const on=$('cam').hidden;$('cam').hidden=!on;$('bCam').setAttribute('aria-expanded',on)};
+document.querySelectorAll('[data-fecha]').forEach(b=>b.onclick=()=>$(b.dataset.fecha).classList.remove('on'));
+
+// ---------- rio e pluviômetros (Cemaden) ----------
+let D=null;
 async function rio(){
-  try{const d=await (await fetch('../data/cemaden.json?t='+Math.floor(Date.now()/3e5))).json();
-    const e=d.estacoes.find(x=>/H$/.test(x.cod)); const n=e?.nivel; if(!n?.length)return;
-    const [t,v]=n[n.length-1]; const h=new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});
-    $('rioT').textContent=`Rio Jaú agora: ${M(v)} m · ${h}`; $('rio').hidden=false;
-    const F=d.estacoes.filter(x=>x.lat&&x.lon).map(x=>{const hid=/H$/.test(x.cod);const nv=hid&&x.nivel?.length?x.nivel[x.nivel.length-1][1]:null;
-      return{type:'Feature',geometry:{type:'Point',coordinates:[x.lon,x.lat]},properties:{tipo:hid?'h':'p',mm:x.acc24hr??0,rot:hid?(nv!=null?`rio ${M(nv)} m`:'régua do rio'):`${Math.round(x.acc24hr??0)} mm em 24 h`}}});
+  try{D=await (await fetch('../data/cemaden.json?t='+Math.floor(Date.now()/3e5))).json();
+    const e=D.estacoes.find(x=>/H$/.test(x.cod)); const n=e?.nivel;
+    if(n?.length){const [t,v]=n[n.length-1];
+      $('rioT').innerHTML=`Rio Jaú: <b style="color:#eef3f7">${M(v)} m</b> às ${HM(t)} · ${v>=LEITO?'fora do leito':v>=1.8?'cheio':'normal'}`;$('clR').hidden=false}
+    const F=D.estacoes.filter(x=>x.lat&&x.lon&&x.cidade==='Jaú').map(x=>{const hid=/H$/.test(x.cod);const nv=hid&&x.nivel?.length?x.nivel[x.nivel.length-1][1]:null;
+      return{type:'Feature',geometry:{type:'Point',coordinates:[x.lon,x.lat]},properties:{cod:x.cod,tipo:hid?'h':'p',mm:x.acc24hr??0,rot:hid?(nv!=null?`rio ${M(nv)} m`:'régua do rio'):`${Math.round(x.acc24hr??0)} mm em 24 h`}}});
     map.getSource('pluv')?.setData({type:'FeatureCollection',features:F});
+    climaTexto();
   }catch(e){}
+}
+$('clR').onclick=()=>{const e=D?.estacoes.find(x=>/H$/.test(x.cod));if(e)estacao(e.cod)};
+
+const DIAS=['dom','seg','ter','qua','qui','sex','sáb'];
+const local=t=>new Date(new Date(t).toLocaleString('en-US',{timeZone:'America/Sao_Paulo'}));
+function estacao(cod){
+  const e=D?.estacoes.find(x=>x.cod===cod); if(!e)return;
+  $('res').classList.remove('on');
+  if(/H$/.test(cod))return painelRio(e);
+  const ult=e.ultimo?.['10']?.[1];
+  $('estE').textContent=`Pluviômetro ${e.nome} · Cemaden`;
+  $('estB').innerHTML=e.acc1hr>0?`Chovendo: <em>${N1(e.acc1hr)} mm</em> na última hora`:`<em>${N1(e.acc24hr??0)} mm</em> de chuva nas últimas 24 h`;
+  $('estA').innerHTML=[['1 h','acc1hr'],['3 h','acc3hr'],['6 h','acc6hr'],['12 h','acc12hr'],['24 h','acc24hr'],['72 h','acc72hr']].filter(([,k])=>e[k]!=null).map(([n,k])=>`<span>${n} <b>${N1(e[k])} mm</b></span>`).join('');
+  const base=`Última leitura ${ult?HM(ult.replace(' ','T')+'Z'):'—'} · passe o dedo nas barras`;
+  $('estG').innerHTML=e.chuva?.length?barras(e.chuva):'<div class="lt" style="margin-top:10px">O gráfico hora a hora aparece na próxima coleta.</div>';
+  $('estL').textContent=base; liga(base);
+  $('est').classList.add('on');
+}
+function eixoDias(t0,W,x){let o='';const off=t0-local(t0).getTime(), d=local(t0);d.setHours(24,0,0,0);
+  for(;d.getTime()+off<t0+72*36e5;d.setDate(d.getDate()+1)){const X=x(d.getTime()+off);if(X>W-36)continue;
+    o+=`<line x1="${X}" x2="${X}" y1="6" y2="104" stroke="#2a3540"/><text x="${X+4}" y="118" fill="#93a1ad" font-size="11">${DIAS[d.getDay()]} ${d.getDate()}</text>`}
+  return o}
+function barras(ser){
+  const W=560,H=104, agora=Date.now(), t0=Math.floor((agora-72*36e5)/36e5)*36e5, bw=W/72, m=new Map(ser.map(([t,v])=>[Math.floor(Date.parse(t)/36e5),v]));
+  const vals=[...Array(72)].map((_,i)=>[t0+i*36e5,m.get(t0/36e5+i)]);
+  const mx=Math.max(5,...vals.map(v=>v[1]||0)), top=Math.ceil(mx/5)*5, y=v=>H-(v/top)*(H-14);
+  const x=t=>(t-t0)/(72*36e5)*W;
+  let o=`<svg viewBox="0 0 ${W} 124" role="img" aria-label="Chuva por hora nas últimas 72 horas">`+eixoDias(t0,W,x);
+  o+=`<line x1="0" x2="${W}" y1="${y(top)}" y2="${y(top)}" stroke="#2a3540" stroke-dasharray="2 4"/><text x="${W}" y="${y(top)-4}" fill="#93a1ad" font-size="11" text-anchor="end">${top} mm/h</text>`;
+  vals.forEach(([t,v],i)=>{if(v>0){const X=i*bw+1,h=Math.max(2,H-y(v));o+=`<path d="M${X},${H}v${-h+2}q0,-2 2,-2h${bw-6}q2,0 2,2v${h-2}z" fill="#47d7ff" data-b="${i}"/>`}});
+  o+=`<line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="#4a5866"/>`;
+  vals.forEach(([t,v],i)=>{const l=local(t);o+=`<rect x="${i*bw}" y="0" width="${bw}" height="${H}" fill="transparent" data-t="${DIAS[l.getDay()]} ${l.getHours()}h às ${l.getHours()+1}h: ${v==null?'sem dado':N1(v)+' mm'}"/>`});
+  return o+'</svg>';
+}
+function painelRio(e){
+  const n=e.nivel||[]; const [t,v]=n.length?n[n.length-1]:[null,null];
+  $('estE').textContent='Régua do Rio Jaú · Cemaden, centro';
+  $('estB').innerHTML=v==null?'Sem leitura recente':`<em>${M(v)} m</em> às ${HM(t)}`+(v>=LEITO?' · fora do leito':'');
+  const mx=n.length?Math.max(...n.map(p=>p[1])):null;
+  $('estA').innerHTML=(v!=null&&v<LEITO?`<span>faltam <b>${M(LEITO-v)} m</b> para sair do leito</span>`:'')+`<span>sai do leito em <b>${M(LEITO)} m</b> (visto em 30/11)</span><span>pico de 30/11 <b>${M(CHEIAS[0][1])} m</b></span>${mx!=null?`<span>máx. em 72 h <b>${M(mx)} m</b></span>`:''}`;
+  const base='A estação envia em lotes: a leitura chega com 1 a 2 h de atraso.';
+  $('estG').innerHTML=n.length>1?linha(n):''; $('estL').textContent=base; liga(base);
+  $('est').classList.add('on');
+}
+function linha(n){
+  const W=560,H=104, t0=Date.now()-72*36e5, x=t=>Math.max(0,(Date.parse(t)-t0)/(72*36e5)*W);
+  const top=Math.max(3.6,Math.ceil((Math.max(...n.map(p=>p[1]))+.2)*2)/2), y=v=>H-(v/top)*(H-10);
+  const pts=n.filter(p=>Date.parse(p[0])>=t0).map(p=>[x(p[0]),y(p[1]),p]);
+  let o=`<svg viewBox="0 0 ${W} 124" role="img" aria-label="Nível do Rio Jaú nas últimas 72 horas">`+eixoDias(t0,W,t=>(t-t0)/(72*36e5)*W);
+  o+=`<line x1="0" x2="${W}" y1="${y(LEITO)}" y2="${y(LEITO)}" stroke="#ff7a3d" stroke-dasharray="5 4"/><text x="4" y="${y(LEITO)-5}" fill="#ffb38a" font-size="11">${M(LEITO)} m · a água sai do leito</text>`;
+  o+=`<line x1="0" x2="${W}" y1="${y(CHEIAS[0][1])}" y2="${y(CHEIAS[0][1])}" stroke="#4a5866" stroke-dasharray="2 4"/><text x="4" y="${y(CHEIAS[0][1])-5}" fill="#93a1ad" font-size="11">${M(CHEIAS[0][1])} m · pico de 30/11</text>`;
+  if(pts.length>1){o+=`<path d="M${pts[0][0]},${H}L${pts.map(p=>p[0]+','+p[1]).join('L')}L${pts[pts.length-1][0]},${H}z" fill="#47d7ff" opacity=".12"/>`;
+    o+=`<path d="M${pts.map(p=>p[0]+','+p[1]).join('L')}" fill="none" stroke="#47d7ff" stroke-width="2" stroke-linejoin="round"/>`;
+    const u=pts[pts.length-1];o+=`<circle cx="${u[0]}" cy="${u[1]}" r="4.5" fill="#47d7ff" stroke="#0a0e13" stroke-width="2"/>`;
+    const bw=W/pts.length;pts.forEach((p,i)=>{const l=local(p[2][0]);o+=`<rect x="${p[0]-bw/2}" y="0" width="${bw}" height="${H}" fill="transparent" data-t="${DIAS[l.getDay()]} ${String(l.getHours()).padStart(2,'0')}h: ${M(p[2][1])} m"/>`})}
+  return o+`<line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="#4a5866"/></svg>`;
+}
+function liga(base){const svg=$('estG').querySelector('svg');if(!svg)return;
+  const mv=ev=>{const r=ev.target.closest('[data-t]');$('estL').innerHTML=r?`<b>${r.dataset.t}</b>`:base};
+  svg.addEventListener('pointermove',mv);svg.addEventListener('pointerdown',mv);svg.addEventListener('pointerleave',()=>$('estL').textContent=base)}
+
+// ---------- clima agora (Open-Meteo + pluviômetros) ----------
+let OM=null;
+const COND=c=>c==null?'':c===0?'Céu limpo':c<=2?'Poucas nuvens':c===3?'Nublado':c<=48?'Neblina':c<=57?'Garoa':c<=67?'Chuva':c<=77?'Chuva':c<=82?'Pancadas de chuva':'Trovoada';
+async function clima(){
+  try{OM=await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=-22.296&longitude=-48.558&current=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m&hourly=precipitation,precipitation_probability&forecast_hours=13&timezone=America%2FSao_Paulo')).json()}catch(e){}
+  climaTexto();
+}
+function chuvaAgora(){
+  const forc=+new URLSearchParams(location.search).get('chuva');
+  if(forc>0)return{mm:forc,onde:'simulação',fonte:'sim'};
+  let g=null;
+  for(const e of D?.estacoes||[]){const u=e.ultimo?.['10']?.[1];if(!u||e.acc1hr==null)continue;
+    if(Date.now()-Date.parse(u.replace(' ','T')+'Z')<75*6e4&&(g==null||e.acc1hr>g.mm))g={mm:e.acc1hr,onde:e.nome,fonte:'pluv'}}
+  if(g&&g.mm>0)return g;
+  const m=Math.max(OM?.current?.precipitation??0,OM?.hourly?.precipitation?.[0]??0);
+  if(m>=0.2&&!g)return{mm:m,onde:null,fonte:'mod'};
+  return{mm:0};
+}
+function climaTexto(){
+  const c=OM?.current; if(c)$('clT').textContent=Math.round(c.temperature_2m)+'°';
+  const ch=chuvaAgora(); RAIN=ch.mm; TROV=(c?.weather_code??0)>=95;
+  $('clima').classList.toggle('chove',ch.mm>0);
+  if(ch.mm>0){const int=ch.mm<2?'fraca':ch.mm<10?'moderada':'forte';
+    $('clC').textContent=`Chovendo agora · chuva ${int}`;
+    $('clP').innerHTML=ch.fonte==='pluv'?`<b>${N1(ch.mm)} mm</b> na última hora no ${esc(ch.onde)}`:ch.fonte==='sim'?`simulação: ${N1(ch.mm)} mm/h`:'segundo a previsão (sem leitura de pluviômetro)'}
+  else{$('clC').textContent=COND(c?.weather_code)||'Clima agora';
+    const h=OM?.hourly; let p='';
+    if(h){for(let i=1;i<h.time.length;i++){if((h.precipitation_probability[i]??0)>=40||(h.precipitation[i]??0)>=0.5){p=`Chuva provável a partir das ${+h.time[i].slice(11,13)}h (${h.precipitation_probability[i]??'–'}%)`;break}}
+      if(!p)p='Sem chuva prevista nas próximas 12 h'}
+    $('clP').textContent=p}
+  const h=OM?.hourly; if(h){const n=Math.min(12,h.time.length-1), mx=Math.max(3,...h.precipitation.slice(1,n+1)), bw=240/n;
+    $('clH').innerHTML=`<line x1="0" x2="240" y1="29.5" y2="29.5" stroke="#4a5866"/>`+[...Array(n)].map((_,i)=>{const v=h.precipitation[i+1]||0,pp=(h.precipitation_probability[i+1]??0)/100,hh=Math.max(1.5,v/mx*28);
+      return `<rect x="${i*bw+1}" y="${29-hh}" width="${bw-2}" height="${hh}" fill="#47d7ff" opacity="${.25+.75*pp}"><title>${+h.time[i+1].slice(11,13)}h: ${N1(v)} mm, ${Math.round(pp*100)}%</title></rect>`}).join('')}
+  chuvaTela();
+}
+
+// ---------- chuva caindo na tela ----------
+let RAIN=0,TROV=false,GOT=[],RA=null;
+const CV=$('chuva'),CX=CV.getContext('2d');
+function tam(){const r=Math.min(devicePixelRatio||1,1.5);CV.width=innerWidth*r;CV.height=innerHeight*r;CX.setTransform(r,0,0,r,0,0)}
+addEventListener('resize',tam);tam();
+function chuvaTela(){
+  const on=RAIN>0&&ligada('anima');CV.classList.toggle('on',on);
+  if(!on){cancelAnimationFrame(RA);RA=null;return}
+  const n=Math.min(1100,Math.round(120+RAIN*55));
+  while(GOT.length<n)GOT.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,l:10+Math.random()*16,v:.7+Math.random()*.6,a:.12+Math.random()*.28});
+  GOT.length=n;
+  if(reduz){desenha(0);return}
+  if(!RA){let t=performance.now(),flash=performance.now()+4000+Math.random()*8000;
+    const loop=now=>{const dt=Math.min(50,now-t);t=now;desenha(dt);
+      if(TROV&&now>flash){$('flash').animate([{opacity:0},{opacity:.35},{opacity:.05},{opacity:.25},{opacity:0}],{duration:600});flash=now+6000+Math.random()*9000}
+      RA=requestAnimationFrame(loop)};RA=requestAnimationFrame(loop)}
+}
+function desenha(dt){
+  const W=innerWidth,H=innerHeight,c=OM?.current, para=((c?.wind_direction_10m??200)+180-map.getBearing())*Math.PI/180;
+  const sx=Math.sin(para)*Math.min(.45,(c?.wind_speed_10m??8)/40), vel=RAIN<2?.55:RAIN<10?.8:1.05;
+  CX.clearRect(0,0,W,H);CX.fillStyle='rgba(4,8,12,'+Math.min(.28,.08+RAIN/60)+')';CX.fillRect(0,0,W,H);
+  CX.lineCap='round';CX.lineWidth=1.1;
+  for(const g of GOT){const s=g.v*vel*dt;g.y+=s;g.x+=s*sx;
+    if(g.y>H+20){g.y=-20;g.x=Math.random()*W}if(g.x>W+20)g.x=-20;if(g.x<-20)g.x=W+20;
+    CX.strokeStyle=`rgba(190,225,255,${g.a})`;CX.beginPath();CX.moveTo(g.x,g.y);CX.lineTo(g.x-g.l*sx,g.y-g.l);CX.stroke()}
 }
 
 // ---------- endereço + minha casa alaga ----------
@@ -256,6 +471,7 @@ async function enderecoPerto(lon,lat){
   return bd<25?`${rua}, ${b[3]}`:`perto de ${rua}, ${b[3]}`;
 }
 async function analisar(lon,lat,nome,busca){
+  $('est').classList.remove('on');
   if(MK)MK.remove(); MK=new maplibregl.Marker({color:'#ffffff',draggable:true}).setLngLat([lon,lat]).addTo(map);
   MK.on('dragend',()=>{const p=MK.getLngLat();analisar(p.lng,p.lat,null,true)});
   gota(lon,lat,busca);
