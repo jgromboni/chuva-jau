@@ -630,6 +630,7 @@ async function enderecoPerto(lon,lat){
   const rua=b[2].toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
   return bd<25?`${rua}, ${b[3]}`:`perto de ${rua}, ${b[3]}`;
 }
+const AREA=ha=>ha>=100?`${(ha/100).toLocaleString('pt-BR',{maximumFractionDigits:1})} km²`:`${Math.max(1,Math.round(ha*10)).toLocaleString('pt-BR')} mil m²`;
 async function analisar(lon,lat,nome,busca){
   $('est').classList.remove('on');
   if(MK)MK.remove(); MK=new maplibregl.Marker({color:'#ffffff',draggable:true}).setLngLat([lon,lat]).addTo(map);
@@ -645,15 +646,15 @@ async function analisar(lon,lat,nome,busca){
     if(v.cls===2&&v.h<4){const cota=LEITO+v.h, p=Math.max(0,CHEIAS[0][1]-cota), p2=Math.max(0,CHEIAS[1][1]-cota);
       html=p>0?`<div>${boneco(p)}<span><b style="color:#47d7ff">Área de cheia do Rio Jaú.</b> Na noite de 30/11, a água teria chegado a uns <b>${M(p)} m</b> aqui${p2>0?` (e ${M(p2)} m em 25/11)`:''}.</span></div>`
               :`<div><i class="chip" style="background:#1d8fb8"></i><span>Perto do Rio Jaú, ${M(v.h)} m acima dele. A água entra aqui com o rio a ${M(cota)} m, acima das cheias de 2026.</span></div>`}
-    else if(v.cls===1&&(v.h<1.5||(e&&e.ha>=400&&v.h<6))) html=`<div><i class="chip" style="background:#8fb7ff"></i><span><b style="color:#8fb7ff">Beira de córrego</b>${e&&e.ha>=100?` que recebe a chuva de ${e.ha.toLocaleString('pt-BR')} ha${e.n>=30?` e ${e.n.toLocaleString('pt-BR')} construções`:''}`:''}. Em chuva forte e rápida, a água pode sair do leito aqui.</span></div>`;
+    else if(v.cls===1&&(v.h<1.5||(e&&e.ha>=400&&v.h<6))) html=`<div><i class="chip" style="background:#8fb7ff"></i><span><b style="color:#8fb7ff">Beira de córrego.</b> Em chuva forte e rápida, a água pode sair do leito aqui.</span></div>`;
     else if(v.h<3) html=`<div><i class="chip" style="background:#5d7891"></i><span>A ${M(v.h)} m acima ${v.cls===2?'do rio':'do córrego'} mais próximo. Só alaga em cheia muito grande.</span></div>`;
     else html=`<div><i class="chip" style="background:#3a4855"></i><span>Fora da área de cheia: ${Math.round(v.h)} m acima do curso d'água mais próximo.</span></div>`;
   }
-  if(e&&e.ha<400&&!(v&&v.cls===2&&v.h<1.5)){const sl=Math.round(ROTA?.ruas?.[0]?.s??0);
+  if(e&&!(v&&v.cls===2&&v.h<1.5)){const sl=Math.round(ROTA?.ruas?.[0]?.s??0);
     const aS=e.ha<3?0:e.ha<10?1:e.ha<40?2:e.ha<150?3:4, sS=sl<3?0:sl<7?1:2, tot=aS+sS, nv=tot<=1?0:tot<=3?1:tot===4?2:3;
     const NV=['Baixa','Média','Alta','Muito alta'], COR=['#5d7891','#ffb38a','#ff7a3d','#ff3d2e'];
     const barra=[0,1,2,3].map(i=>`<i style="flex:none;width:14px;height:6px;border-radius:2px;background:${i<=nv?COR[nv]:'#2a3540'}"></i>`).join('');
-    const pq=[`chega aqui a água de ${e.ha<1?'menos de 1':e.ha.toLocaleString('pt-BR')} ha da cidade${e.n>=30?` (${e.n.toLocaleString('pt-BR')} construções)`:''}`];
+    const pq=[`chega aqui a água de ${AREA(e.ha)}${e.n>=30?` (${e.n.toLocaleString('pt-BR')} construções)`:''}`];
     if(sl>=3)pq.push(`numa rua com ${sl}% de inclinação`);
     html+=`<div class="enx" style="align-items:flex-start"><span style="display:flex;gap:3px;margin-top:6px">${barra}</span><span><b style="color:${COR[nv]}">Chance de enxurrada forte: ${NV[nv]}</b><br><span style="color:var(--mute)">${pq.join(', ')}.${RAIN>0?' Está chovendo agora.':''}</span></span></div>`}
   $('resC').innerHTML=topo+html;
