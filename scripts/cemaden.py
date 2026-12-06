@@ -74,7 +74,7 @@ def main():
             c = r.get('codestacao')
             if not c: continue
             e = est.setdefault(c, {'cod': c, 'cidade': cidade})
-            e.update(hora=r.get('datahora'), **{k: num(r.get(k)) for k in ('acc1hr', 'acc3hr', 'acc24hr', 'acc72hr')})
+            e.update(hora=r.get('datahora'), **{k: num(r.get(k)) for k in ('acc1hr', 'acc3hr', 'acc6hr', 'acc12hr', 'acc24hr', 'acc72hr')})
     # nível do rio: estação hidrológica, sensor 20 = distância do sensor à água; nível = offset - valor
     agora = datetime.datetime.now(datetime.timezone.utc)
     for e in est.values():

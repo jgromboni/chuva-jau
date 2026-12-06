@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Para onde vai a chuva · Jaú</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+/* VOICE  direto, de app de cidade: uma pergunta, um gesto, uma resposta
+   IDEA   a cidade em 3D à noite; a chuva vira uma linha de luz que desce o relevo até o rio
+   PICTURE relevo 3D escuro, prédios do fundo de vale acesos em ciano, ruas íngremes em laranja, gota animada
+   COLOUR  noite #0a0e13; água ciano #47d7ff; enxurrada laranja #ff7a3d; texto claro
+   TYPE    Inter Tight no título, Inter no resto
+   LAYOUT  mapa em tela cheia; vidro fosco em cima (pergunta) e embaixo (resposta); painel "minha casa" à direita */
+:root{--bg:#0a0e13;--ink:#eef3f7;--mute:#93a1ad;--agua:#47d7ff;--enx:#ff7a3d;--glass:rgba(14,20,27,.62);--edge:rgba(255,255,255,.09)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+#map{position:absolute;inset:0}
+.glass{background:var(--glass);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border:1px solid var(--edge);border-radius:18px}
+.top{position:absolute;left:max(16px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));padding:16px 20px;max-width:440px}
+h1{font:700 32px/1.05 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.02em;text-wrap:balance}
+.top p{margin:8px 0 0;color:var(--mute);font-size:14px}
+.top p b{color:var(--agua);font-weight:600}
+.rio{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));padding:10px 14px;font-size:13px;display:flex;gap:8px;align-items:center}
+.rio i{width:8px;height:8px;border-radius:50%;background:var(--agua);box-shadow:0 0 10px var(--agua)}
+#res{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;transition:.4s;padding:16px 20px;width:min(560px,calc(100% - 32px));pointer-events:none}
+#res.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#res .big{font:700 26px/1.1 "Inter Tight",sans-serif;letter-spacing:-.01em}
+#res .big em{font-style:normal;color:var(--agua)}
+#res .det{margin-top:6px;color:var(--mute);font-size:13.5px}
+#res .det b{color:var(--enx);font-weight:600}
+.casa{position:absolute;right:max(16px,env(safe-area-inset-right));top:74px;width:300px;padding:16px}
+.casa h2{font:700 19px "Inter Tight",sans-serif;margin:0 0 10px}
+.casa form{display:flex;gap:6px}
+.casa input{flex:1;font:16px Inter,sans-serif;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--edge);border-radius:10px;padding:10px 12px;min-height:44px}
+.casa input:focus-visible,.casa button:focus-visible{outline:2px solid var(--agua);outline-offset:1px}
+.casa button{font:600 14px Inter,sans-serif;background:var(--agua);color:#05202b;border:0;border-radius:10px;padding:0 14px;min-height:44px;cursor:pointer}
+#casaRes{margin-top:12px;font-size:13.5px;color:var(--mute)}
+#casaRes svg{display:block;width:100%;height:auto;margin-top:6px}
+.leg{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));padding:10px 14px;font-size:12px;color:var(--mute);display:grid;gap:5px}
+.leg span{display:flex;align-items:center;gap:8px}
+.leg i{display:inline-block;width:18px;height:4px;border-radius:2px}
+.maplibregl-ctrl-attrib{background:rgba(10,14,19,.6)!important;color:#93a1ad}.maplibregl-ctrl-attrib a{color:#b9c6d1}
+@media(max-width:720px){h1{font-size:24px}.top{right:16px;max-width:none;padding:12px 14px}.rio{display:none}.casa{top:auto;bottom:max(18px,env(safe-area-inset-bottom));left:16px;right:16px;width:auto;padding:12px}.casa h2{display:none}
+  #res{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 84px)}.leg{display:none}}
+</style>
+</head>
+<body>
+<div id="map" aria-label="Mapa 3D de Jaú: toque para ver o caminho da chuva até o rio"></div>
+<div class="top glass"><h1>Para onde vai a chuva que cai na sua rua?</h1><p>Toque em qualquer ponto de Jaú e <b>siga a água</b>.</p></div>
+<div class="rio glass" id="rio" hidden><i></i><span id="rioT"></span></div>
+<div class="casa glass">
+  <h2>Minha casa alaga?</h2>
+  <form id="fc"><input id="end" placeholder="Rua e número" autocomplete="street-address" aria-label="Endereço"><button>Ver</button></form>
+  <div id="casaRes" aria-live="polite"></div>
+</div>
+<div id="res" class="glass" aria-live="polite"><div class="big" id="resB"></div><div class="det" id="resD"></div></div>
+<div class="leg glass">
+  <span><i style="background:#47d7ff;box-shadow:0 0 8px #47d7ff"></i>caminho da água</span>
+  <span><i style="background:#ff7a3d"></i>rua íngreme: enxurrada forte</span>
+  <span><i style="background:#1d6f8f;height:10px;width:10px;border-radius:2px"></i>casa no fundo de vale</span>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const M=v=>Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const LEITO=2.44, CHEIAS=[['30/11/2026',3.37],['25/11/2026',3.11]];
+const reduz=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+const map=new maplibregl.Map({container:'map',center:[-48.556,-22.293],zoom:13.6,pitch:62,bearing:-28,maxPitch:75,attributionControl:{compact:true},
+  style:{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    sources:{
+      omt:{type:'vector',url:'https://tiles.openfreemap.org/planet'},
+      dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:14,attribution:'Relevo: Mapzen/AWS Terrain Tiles'}},
+    layers:[
+      {id:'bg',type:'background',paint:{'background-color':'#0a0e13'}},
+      {id:'hs',type:'hillshade',source:'dem',paint:{'hillshade-shadow-color':'#000','hillshade-highlight-color':'#3a4a58','hillshade-accent-color':'#0f1820','hillshade-exaggeration':.55}},
+      {id:'agua',type:'fill',source:'omt','source-layer':'water',paint:{'fill-color':'#0d2a3a'}},
+      {id:'rios',type:'line',source:'omt','source-layer':'waterway',paint:{'line-color':'#1f8fb8','line-width':['interpolate',['linear'],['zoom'],11,.6,16,3],'line-opacity':.8}},
+      {id:'ruas',type:'line',source:'omt','source-layer':'transportation',filter:['in',['get','class'],['literal',['minor','tertiary','secondary','primary','trunk','service','motorway']]],
+        paint:{'line-color':'#2a3540','line-width':['interpolate',['linear'],['zoom'],12,.4,16,['match',['get','class'],['primary','trunk','secondary'],5,2.2]]}},
+      {id:'predios',type:'fill-extrusion',source:'omt','source-layer':'building',minzoom:13,
+        paint:{'fill-extrusion-color':'#1a222b','fill-extrusion-height':['coalesce',['get','render_height'],6],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.9}}
+    ]},
+});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
+
+// grade de escoamento (D8) codificada em PNG: R = direção + 16·classe; G,B = cota×10
+let G=null;
+async function grade(){
+  const meta=await (await fetch('data/fluxo.json')).json();
+  const img=new Image(); img.src='data/fluxo.png'; await img.decode();
+  const c=document.createElement('canvas'); c.width=meta.w; c.height=meta.h;
+  const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(img,0,0);
+  G={...meta,px:x.getImageData(0,0,meta.w,meta.h).data};
+}
+const DIR=[null,[-1,0],[-1,1],[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1]];
+function caminho(lon,lat){
+  let c=Math.floor((lon-G.x0)/G.dx), r=Math.floor((lat-G.y0)/G.dy);
+  if(r<0||c<0||r>=G.h||c>=G.w) return null;
+  const pts=[[lon,lat,0]]; let t=0, z0=null, zIni=null, viu=new Set();
+  for(let k=0;k<4000;k++){
+    const i=(r*G.w+c)*4, d=G.px[i]&15, cls=G.px[i]>>4, z=(G.px[i+1]*256+G.px[i+2])/10;
+    if(zIni===null)zIni=z;
+    if(cls===2&&k>0) break;
+    const v=DIR[d]; if(!v||viu.has(i)) break; viu.add(i);
+    const r2=r+v[0], c2=c+v[1]; if(r2<0||c2<0||r2>=G.h||c2>=G.w) break;
+    const j=(r2*G.w+c2)*4, z2=(G.px[j+1]*256+G.px[j+2])/10, cls2=G.px[j]>>4;
+    const dist=30*Math.hypot(v[0],v[1]*0.927), s=Math.max((z-z2)/dist,0.002);
+    const vel=cls2===2?1.5:cls2===1?1.2:Math.min(3,Math.max(.3,8*Math.sqrt(s)));
+    t+=dist/vel; r=r2; c=c2; z0=z2;
+    pts.push([G.x0+(c+.5)*G.dx, G.y0+(r+.5)*G.dy, t/60]);
+  }
+  return {pts,min:t/60,queda:Math.max(0,zIni-(z0??zIni))};
+}
+
+let anim=null, ING=null;
+map.on('load',async()=>{
+  map.setTerrain({source:'dem',exaggeration:1.6});
+  await grade();
+  ING=await (await fetch('data/ingremes.json')).json();
+  map.addSource('ingremes',{type:'geojson',data:'data/ingremes.json'});
+  map.addLayer({id:'ing-glow',type:'line',source:'ingremes',paint:{'line-color':'#ff7a3d','line-width':['interpolate',['linear'],['get','s'],5,3,15,10],'line-blur':6,'line-opacity':['interpolate',['linear'],['get','s'],5,.15,12,.55]}});
+  map.addLayer({id:'ing',type:'line',source:'ingremes',layout:{'line-cap':'round'},paint:{'line-color':['interpolate',['linear'],['get','s'],5,'#7a4630',9,'#ff7a3d',14,'#ffb38a'],'line-width':['interpolate',['linear'],['zoom'],12,1,16,3.5]}});
+  map.addSource('fv',{type:'geojson',data:'data/predios.json'});
+  map.addLayer({id:'fv',type:'fill-extrusion',source:'fv',paint:{'fill-extrusion-color':['interpolate',['linear'],['get','h'],0,'#47d7ff',1.5,'#1d8fb8',4,'#16485c'],'fill-extrusion-height':7.5,'fill-extrusion-opacity':.95}});
+  map.addSource('gota',{type:'geojson',lineMetrics:true,data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'gota-glow',type:'line',source:'gota',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#47d7ff','line-width':16,'line-blur':12,'line-opacity':.55}});
+  map.addLayer({id:'gota',type:'line',source:'gota',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':4.5,'line-gradient':['interpolate',['linear'],['line-progress'],0,'#e6fbff',1,'#47d7ff']}});
+  map.addSource('marcas',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'marcas',type:'circle',source:'marcas',paint:{'circle-radius':['case',['get','fim'],8,['get','ini'],7,4],'circle-color':['case',['get','fim'],'#47d7ff',['get','ini'],'#ffffff','#0a0e13'],'circle-stroke-color':'#47d7ff','circle-stroke-width':2}});
+  map.addLayer({id:'marcas-t',type:'symbol',source:'marcas',layout:{'text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':13,'text-offset':[0,-1.4],'text-allow-overlap':false},paint:{'text-color':'#eef3f7','text-halo-color':'#0a0e13','text-halo-width':1.6}});
+  map.on('click',e=>gota(e.lngLat.lng,e.lngLat.lat));
+  rio();
+  if(!reduz) map.easeTo({bearing:-8,duration:9000,easing:t=>t});
+});
+
+function gota(lon,lat){
+  const p=caminho(lon,lat);
+  if(!p||p.pts.length<3){$('resB').textContent='Fora da área calculada';$('resD').textContent='Toque mais perto da cidade.';$('res').classList.add('on');return}
+  const all=p.pts.map(q=>[q[0],q[1]]);
+  // ruas íngremes cruzadas
+  const bb=new maplibregl.LngLatBounds(all[0],all[0]); all.forEach(q=>bb.extend(q));
+  const ing=(ING?.features||[]).filter(f=>{const c=f.geometry.type==='LineString'?f.geometry.coordinates:f.geometry.coordinates.flat(1);return c.some(q=>all.some(a=>Math.abs(a[0]-q[0])<.0003&&Math.abs(a[1]-q[1])<.0003))});
+  const nomes=[...new Set(ing.map(f=>f.properties.n).filter(Boolean))];
+  const marcas=[{type:'Feature',geometry:{type:'Point',coordinates:all[0]},properties:{ini:true,t:'',fim:false}}];
+  for(let m=10;m<p.min-3;m+=10){const q=p.pts.reduce((a,b)=>Math.abs(b[2]-m)<Math.abs(a[2]-m)?b:a);marcas.push({type:'Feature',geometry:{type:'Point',coordinates:[q[0],q[1]]},properties:{t:m+' min',ini:false,fim:false}})}
+  marcas.push({type:'Feature',geometry:{type:'Point',coordinates:all[all.length-1]},properties:{fim:true,ini:false,t:'Rio Jaú'}});
+  map.fitBounds(bb,{padding:{top:140,bottom:200,left:60,right:window.innerWidth>720?360:60},pitch:58,duration:reduz?0:1400,maxZoom:15.5});
+  cancelAnimationFrame(anim); const t0=performance.now(), dur=reduz?1:Math.min(5000,1500+all.length*25);
+  map.getSource('marcas').setData({type:'FeatureCollection',features:[]});
+  const tick=now=>{const f=Math.min(1,(now-t0)/dur), n=Math.max(2,Math.round(f*all.length));
+    map.getSource('gota').setData({type:'Feature',geometry:{type:'LineString',coordinates:all.slice(0,n)},properties:{}});
+    if(f<1)anim=requestAnimationFrame(tick); else map.getSource('marcas').setData({type:'FeatureCollection',features:marcas});};
+  anim=requestAnimationFrame(tick);
+  const min=Math.round(p.min), km=(all.length*0.03).toLocaleString('pt-BR',{maximumFractionDigits:1});
+  $('resB').innerHTML=min<=2?'Aqui a água já está no Rio Jaú.':`A chuva daqui chega ao Rio Jaú em <em>${min} min</em>.`;
+  $('resD').innerHTML=`Percorre cerca de ${km} km e desce ${Math.round(p.queda)} m.`+(nomes.length?` No caminho, <b>${nomes.length===1?'1 rua íngreme':nomes.length+' ruas íngremes'}</b>: ${esc(nomes.slice(0,3).join(', '))}${nomes.length>3?'…':''}.`:'');
+  $('res').classList.add('on');
+}
+
+// ---------- rio agora ----------
+async function rio(){
+  try{const d=await (await fetch('../data/cemaden.json?t='+Math.floor(Date.now()/3e5))).json();
+    const e=d.estacoes.find(x=>/H$/.test(x.cod)); const n=e?.nivel; if(!n?.length)return;
+    const [t,v]=n[n.length-1]; const h=new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});
+    $('rioT').textContent=`Rio Jaú agora: ${M(v)} m · ${h}`; $('rio').hidden=false;
+  }catch(e){}
+}
+
+// ---------- minha casa alaga ----------
+let PRED=null;
+$('fc').onsubmit=async ev=>{
+  ev.preventDefault(); const q=$('end').value.trim(); if(!q)return;
+  $('casaRes').textContent='Procurando…';
+  try{
+    const u='https://photon.komoot.io/api/?'+new URLSearchParams({q:q+', Jaú, SP',limit:1,lat:-22.29,lon:-48.56,bbox:'-48.66,-22.37,-48.48,-22.22'});
+    const r=await (await fetch(u)).json(); const f=r.features?.[0]; if(!f){$('casaRes').textContent='Endereço não encontrado em Jaú.';return}
+    const [lon,lat]=f.geometry.coordinates;
+    if(!PRED)PRED=await (await fetch('data/predios.json')).json();
+    let best=null,bd=1e9; for(const p of PRED.features){const c=p.geometry.type==='Polygon'?p.geometry.coordinates[0][0]:p.geometry.coordinates[0][0][0];
+      const d=Math.hypot((c[0]-lon)*0.927,c[1]-lat); if(d<bd){bd=d;best=p}}
+    new maplibregl.Marker({color:'#ffffff'}).setLngLat([lon,lat]).addTo(map);
+    map.flyTo({center:[lon,lat],zoom:16,pitch:60,duration:reduz?0:1600});
+    const nome=esc([f.properties.street||f.properties.name,f.properties.housenumber].filter(Boolean).join(', '));
+    if(!best||bd>0.0006){$('casaRes').innerHTML=`<b style="color:#eef3f7">${nome}</b><br>Fora do fundo de vale: a cheia do rio não chega aqui.`;gota(lon,lat);return}
+    const cota=LEITO+best.properties.h, prof=CHEIAS.map(([n,s])=>[n,Math.max(0,s-cota)]);
+    $('casaRes').innerHTML=`<b style="color:#eef3f7">${nome}</b><br>No fundo de vale do Rio Jaú. A água entra com o rio a ${M(cota)} m.`+boneco(prof);
+  }catch(e){$('casaRes').textContent='Não consegui buscar o endereço agora.'}
+};
+function boneco(prof){
+  const H=150,s=v=>H-v/2*H; let g=`<svg viewBox="0 0 280 ${H+16}" role="img" aria-label="Altura da água comparada a uma pessoa">`;
+  g+=`<g fill="#3a4855"><circle cx="60" cy="${s(1.62)}" r="9"/><rect x="48" y="${s(1.5)}" width="24" height="${s(0.8)-s(1.5)}" rx="9"/><rect x="50" y="${s(0.82)}" width="8" height="${s(0)-s(0.82)}" rx="4"/><rect x="62" y="${s(0.82)}" width="8" height="${s(0)-s(0.82)}" rx="4"/></g>`;
+  prof.forEach(([n,p],i)=>{const y=s(Math.min(p,2));if(i===0)g+=`<rect x="20" y="${y}" width="250" height="${H-y}" fill="#47d7ff" opacity=".18"/>`;
+    g+=`<line x1="20" x2="270" y1="${y}" y2="${y}" stroke="${i?'#93a1ad':'#47d7ff'}" stroke-width="${i?1:2}" ${i?'stroke-dasharray="4 3"':''}/><text x="268" y="${y-5}" text-anchor="end" font-size="12" fill="${i?'#93a1ad':'#47d7ff'}" font-family="Inter">${n}: ${p>0?M(p)+' m':'seco'}</text>`});
+  g+=`<line x1="20" x2="270" y1="${H}" y2="${H}" stroke="#93a1ad"/><text x="20" y="${H+13}" font-size="10" fill="#93a1ad" font-family="Inter">estimativa pelo relevo · pessoa de 1,70 m</text></svg>`;
+  return g;
+}
+}
+</script>
+</body>
+</html>
