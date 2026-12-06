@@ -39,8 +39,20 @@ def crd(v):
     except (TypeError, ValueError): return None
 
 def main():
-    t = token(); H = {'token': t}; est = {}
+    t = token(); H = {'token': t}; est = {}; cad = {}
     for ibge, cidade in MUNIS.items():
+        q = urllib.parse.urlencode({'codibge': ibge})
+        try: cad[ibge] = req(f'{BASE}/pcds-cadastro/dados-cadastrais?{q}', headers=H)
+        except Exception as e: print('cadastro', cidade, type(e).__name__, getattr(e, 'code', ''))
+        for r in rows(cad.get(ibge)):
+            c = r.get('codestacao')
+            if not c: continue
+            e = est.setdefault(c, {'cod': c, 'cidade': cidade})
+            e.setdefault('nome', r.get('nome') or r.get('nomeestacao'))
+            la, lo = crd(r.get('latitude')), crd(r.get('longitude'))
+            if la and lo: e['lat'], e['lon'] = la, lo
+            niv = {k: r[k] for k in r if any(w in k.lower() for w in ('alerta', 'atencao', 'atenção', 'transb', 'cota', 'nivel', 'nível'))}
+            if niv: e['niveis'] = niv
         q = urllib.parse.urlencode({'rede': 11, 'uf': 'SP', 'codibge': ibge})
         try: rec = rows(req(f'{BASE}/pcds/pcds-dados-recentes?{q}', headers=H))
         except Exception as e: print('dados-recentes', cidade, type(e).__name__, getattr(e, 'code', '')); rec = []
@@ -48,7 +60,7 @@ def main():
             c = r.get('codestacao')
             if not c: continue
             e = est.setdefault(c, {'cod': c, 'cidade': cidade})
-            e.update(nome=r.get('nome') or e.get('nome'), lat=crd(r.get('latitude')) or e.get('lat'), lon=crd(r.get('longitude')) or e.get('lon'))
+            e.update(nome=e.get('nome') or r.get('nome'), lat=e.get('lat') or crd(r.get('latitude')), lon=e.get('lon') or crd(r.get('longitude')))
             sid = r.get('id_sensor')
             if sid is not None:
                 ul = e.setdefault('ultimo', {})
@@ -66,6 +78,13 @@ def main():
            'fonte': 'Cemaden/MCTI - Plataforma de Entrega de Dados', 'estacoes': sorted(est.values(), key=lambda e: e['cod'])}
     print(len(est), 'estações;', sum(1 for e in est.values() if e.get('acc24hr') is not None), 'com acumulado')
     if not est: sys.exit('nenhuma estação retornada')
+    try:
+        sens = {}
+        for tp in (1, 2, 3):
+            try: sens[tp] = req(f'{BASE}/pcds-cadastro/sensores?' + urllib.parse.urlencode({'id_tipoestacao': tp}), headers=H)
+            except Exception as e: print('sensores', tp, type(e).__name__, getattr(e, 'code', ''))
+        json.dump({'cadastro': cad, 'sensores': sens}, open(OUT.replace('cemaden.json', 'cemaden_cadastro.json'), 'w'), ensure_ascii=False, indent=1)
+    except Exception as e: print('cadastro dump', type(e).__name__)
     json.dump(out, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
 
 if __name__ == '__main__':
