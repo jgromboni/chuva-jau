@@ -126,6 +126,15 @@ def main():
             except Exception as e: print('sensores', tp, type(e).__name__, getattr(e, 'code', ''))
         json.dump({'cadastro': cad, 'sensores': sens}, open(CAD, 'w'), ensure_ascii=False, indent=1)
       except Exception as e: print('cadastro dump', type(e).__name__)
+    # Previsão do Open-Meteo guardada junto: reserva para navegadores que não conseguem buscar direto
+    try:
+        q = urllib.parse.urlencode({'latitude': -22.296, 'longitude': -48.558,
+            'current': 'temperature_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m',
+            'hourly': 'precipitation,precipitation_probability', 'forecast_hours': 13, 'timezone': 'America/Sao_Paulo'})
+        r = urllib.request.Request('https://api.open-meteo.com/v1/forecast?' + q, headers={'User-Agent': 'chuva-jau/1.0'})
+        out['om'] = json.loads(urllib.request.urlopen(r, timeout=30).read())
+    except Exception as e:
+        print('open-meteo falhou', type(e).__name__)
     json.dump(out, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
 
 if __name__ == '__main__':

@@ -50,6 +50,7 @@ h1{font:700 27px/1.08 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
 .leg{z-index:3;position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));padding:10px 14px;font-size:12px;color:var(--mute);display:grid;gap:5px}
 .leg span{display:flex;align-items:center;gap:8px}
 .leg i{display:inline-block;width:18px;height:4px;border-radius:2px}
+.leg{transition:opacity .3s}body:has(#res.on) .leg,body:has(#painel.on) .leg{opacity:0;pointer-events:none}
 .hud{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;z-index:3}
 .hud>*{pointer-events:auto}.hud .top{position:static}
 .esq{display:flex;flex-direction:column;gap:10px;align-items:flex-start;max-width:440px}
@@ -188,7 +189,7 @@ const map=new maplibregl.Map({container:'map',center:[-48.556,-22.293],zoom:13.6
 clima(); setInterval(clima,10*60e3);
 // no celular, o teclado e o scrollIntoView podiam rolar a página inteira e deixar uma faixa preta: trava em 0
 for(const el of [window,document.body,document.documentElement])el.addEventListener('scroll',()=>{if(window.scrollY||document.body.scrollTop||document.documentElement.scrollTop){window.scrollTo(0,0);document.body.scrollTop=0;document.documentElement.scrollTop=0}},{passive:true});
-window.JM={map,estacao:c=>estacao(c),rota:(a,b)=>rota(a,b),inundar:L=>inundar(L),est:()=>({HG:!!HG,L:CHEIA_L,src:!!map.getSource('cheia'),lay:!!map.getLayer('cheia')})};
+window.JM={map,estacao:c=>estacao(c),rota:async(a,b)=>{if(!SJ)await sarjeta();return rota(a,b)},inundar:L=>inundar(L),est:()=>({HG:!!HG,L:CHEIA_L,src:!!map.getSource('cheia'),lay:!!map.getLayer('cheia')})};
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
 
 // grade de escoamento (D8) codificada em PNG: R = direção + 16·classe; G,B = cota×10
@@ -298,6 +299,8 @@ function rota(lon,lat){
   anda(X[s],Y[s],0,0,null);
   for(let it=0;it<3000;it++){
     const[r,c]=celula(X[cur],Y[cur]); if(ehCanal(r,c))break;
+    {let bd=1e9,br=0,bc=0;for(let dr=-5;dr<=5;dr++)for(let dc=-5;dc<=5;dc++){const d2=dr*dr+dc*dc;if(d2<bd&&d2<=26&&ehCanal(r+dr,c+dc)){bd=d2;br=r+dr;bc=c+dc}}
+     if(bd<1e9){const lo=G.x0+(bc+.5)*G.dx,la=G.y0+(br+.5)*G.dy;anda(lo,la,Math.max(0.5,Math.sqrt(bd)*0.3),3,null);break}} // rio ou córrego a menos de 150 m: a água sai da rua e desce direto
     const d=dirEm(r,c);let best=-1,bk=null,bs=1e9;
     for(let j=0;j<adj[cur].length;j+=2){const v=adj[cur][j];if(vis.has(v))continue;const dz=z[v]-z[cur];if(dz>0)continue;
       const dx=(X[v]-X[cur])*1.028,dy=(Y[v]-Y[cur])*1.105,L=Math.hypot(dx,dy)||1,al=d?(dx*d[1]-dy*d[0])/L:0,sc=dz-al*.5;
@@ -349,6 +352,7 @@ async function gota(lon,lat,busca){
   const ru=(p.ruas||[]).slice(0,3);
   if(ru.length)det.push('Corre pela '+ru.map(r=>r.s>=7?`<b>${esc(r.nm)}</b>`:`<span style="color:var(--ink)">${esc(r.nm)}</span>`).join(', pela ').replace(/, pela ([^,]*)$/,' e pela $1')+'.'+(ru.some(r=>r.s>=7)?' Em laranja, rua íngreme: enxurrada mais forte.':''));
   if(p.fora&&p.fora.includes(2))det.push('Em um trecho a água atravessa terreno sem construção até a rua de baixo.');
+  if(p.fora&&p.fora.includes(3))det.push('Perto do rio ou córrego, ela sai da rua e desce direto até ele.');
   if(foraF.length)det.push('No tracejado, o terreno desce por dentro da quadra: ali costuma haver galeria ou córrego canalizado.');
   $('resD').innerHTML=det.join(' ');
   $('res').classList.add('on');
@@ -577,7 +581,7 @@ $('bTema').onclick=()=>tema(TEMA==='claro'?'escuro':'claro');
 let OM=null;
 const COND=c=>c==null?'':c===0?'Céu limpo':c<=2?'Poucas nuvens':c===3?'Nublado':c<=48?'Neblina':c<=57?'Garoa':c<=67?'Chuva':c<=77?'Chuva':c<=82?'Pancadas de chuva':'Trovoada';
 async function clima(){
-  try{OM=await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=-22.296&longitude=-48.558&current=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m&hourly=precipitation,precipitation_probability&forecast_hours=13&timezone=America%2FSao_Paulo')).json()}catch(e){}
+  try{const ct=new AbortController();setTimeout(()=>ct.abort(),8000);OM=await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=-22.296&longitude=-48.558&current=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m&hourly=precipitation,precipitation_probability&forecast_hours=13&timezone=America%2FSao_Paulo',{signal:ct.signal})).json();if(!OM?.current)OM=null}catch(e){OM=null}
   climaTexto();
 }
 function chuvaAgora(){
@@ -592,6 +596,7 @@ function chuvaAgora(){
   return{mm:0};
 }
 function climaTexto(){
+  if(!OM&&D?.om?.current)OM=D.om;
   const c=OM?.current; if(c)$('clT').textContent=Math.round(c.temperature_2m)+'°';
   const ch=chuvaAgora(); RAIN=ch.mm; TROV=(c?.weather_code??0)>=95;
   $('bClima').classList.toggle('chove',ch.mm>0); if(c)$('icoT').textContent=Math.round(c.temperature_2m)+'°';
