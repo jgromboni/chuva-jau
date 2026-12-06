@@ -39,12 +39,16 @@ h1{font:700 32px/1.05 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
 #res .casaV{margin-top:10px;display:flex;gap:12px;align-items:center;font-size:14px;line-height:1.35}
 #res .casaV:empty{display:none}
 #res .casaV svg{flex:none;width:54px;height:72px}
+#res .casaV{flex-direction:column;align-items:stretch;gap:8px}#res .casaV>span,#res .casaV>div{display:flex;gap:10px;align-items:center}
+#res .alerta{color:#ffd1c2}#res .alerta i{flex:none;width:10px;height:10px;border-radius:50%;background:#ff5a3d;box-shadow:0 0 10px #ff5a3d}
+#res .enx i{flex:none;width:10px;height:3px;background:#ff7a3d}
 #res .casaV .chip{flex:none;width:10px;height:10px;border-radius:50%}
+.radarB{position:absolute;right:max(16px,env(safe-area-inset-right));top:124px;font:600 14px Inter,sans-serif;color:var(--ink);padding:10px 14px;min-height:42px;cursor:pointer}.radarB[aria-pressed=true]{background:rgba(71,215,255,.22);border-color:#47d7ff}
 .leg{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));padding:10px 14px;font-size:12px;color:var(--mute);display:grid;gap:5px}
 .leg span{display:flex;align-items:center;gap:8px}
 .leg i{display:inline-block;width:18px;height:4px;border-radius:2px}
 .maplibregl-ctrl-attrib{background:rgba(10,14,19,.6)!important;color:#93a1ad}.maplibregl-ctrl-attrib a{color:#b9c6d1}
-@media(max-width:720px){h1{font-size:22px}.top{right:16px;max-width:none;padding:12px 14px}.top p{display:none}.rio{display:none}.busca{top:auto;bottom:max(14px,env(safe-area-inset-bottom));left:16px;right:16px;width:auto}
+@media(max-width:720px){.radarB{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);right:16px;font-size:13px;padding:8px 12px}#res{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 118px)!important}h1{font-size:22px}.top{right:16px;max-width:none;padding:12px 14px}.top p{display:none}.rio{display:none}.busca{top:auto;bottom:max(14px,env(safe-area-inset-bottom));left:16px;right:16px;width:auto}
   #res{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px)}#res .big{font-size:21px}.leg{display:none}}
 </style>
 </head>
@@ -52,6 +56,7 @@ h1{font:700 32px/1.05 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
 <div id="map" aria-label="Mapa 3D de Jaú: toque para ver o caminho da chuva até o rio"></div>
 <div class="top glass"><h1>Para onde vai a chuva que cai na sua rua?</h1><p>Toque em qualquer ponto de Jaú: veja para onde vai a água e se ali alaga.</p></div>
 <div class="rio glass" id="rio" hidden><i></i><span id="rioT"></span></div>
+<button class="radarB glass" id="bRad" aria-pressed="false">Ver a chuva agora (radar)</button>
 <form class="busca glass" id="fc"><input id="end" placeholder="Buscar endereço" autocomplete="street-address" aria-label="Buscar endereço"><button aria-label="Buscar">→</button></form>
 <div id="res" class="glass" aria-live="polite"><div class="end" id="resE"></div><div class="big" id="resB"></div><div class="casaV" id="resC"></div><div class="det" id="resD"></div></div>
 <div class="leg glass">
@@ -117,11 +122,12 @@ function caminho(lon,lat){
   return {pts,min:t/60,queda:Math.max(0,zIni-(z0??zIni)),cor};
 }
 
-let anim=null, ING=null;
+let anim=null, ING=null, RISCO=null;
 map.on('load',async()=>{
   map.setTerrain({source:'dem',exaggeration:1.6});
   await grade();
   ING=await (await fetch('data/ingremes.json')).json();
+  RISCO=await (await fetch('data/risco.json')).json();
   map.addSource('ingremes',{type:'geojson',data:'data/ingremes.json'});
   map.addLayer({id:'ing-glow',type:'line',source:'ingremes',paint:{'line-color':'#ff7a3d','line-width':['interpolate',['linear'],['get','s'],5,3,15,10],'line-blur':6,'line-opacity':['interpolate',['linear'],['get','s'],5,.15,12,.55]}});
   map.addLayer({id:'ing',type:'line',source:'ingremes',layout:{'line-cap':'round'},paint:{'line-color':['interpolate',['linear'],['get','s'],5,'#7a4630',9,'#ff7a3d',14,'#ffb38a'],'line-width':['interpolate',['linear'],['zoom'],12,1,16,3.5]}});
@@ -138,6 +144,16 @@ map.on('load',async()=>{
     layout:{'symbol-placement':'line','text-field':['get','name'],'text-font':['Noto Sans Regular'],'text-size':['interpolate',['linear'],['zoom'],15,9.5,17,12],
       'text-pitch-alignment':'map','text-rotation-alignment':'map','text-max-angle':20,'symbol-spacing':420,'text-keep-upright':true},
     paint:{'text-color':'#dfe7ee','text-halo-color':'#26313c','text-halo-width':.6,'text-opacity':['interpolate',['linear'],['zoom'],15,0,15.3,1]}});
+  map.addSource('risco',{type:'geojson',data:RISCO});
+  map.addLayer({id:'risco-halo',type:'circle',source:'risco',paint:{'circle-radius':['interpolate',['linear'],['zoom'],12,10,16,34],'circle-color':'#ff5a3d','circle-opacity':.16,'circle-blur':.6,'circle-pitch-alignment':'map'}});
+  map.addLayer({id:'risco',type:'circle',source:'risco',paint:{'circle-radius':['interpolate',['linear'],['zoom'],12,3,16,6],'circle-color':'#ff5a3d','circle-stroke-color':'#ffd1c2','circle-stroke-width':1.2}});
+  map.addLayer({id:'risco-t',type:'symbol',source:'risco',minzoom:12.5,layout:{'text-field':['get','n'],'text-font':['Noto Sans Bold'],'text-size':12,'text-offset':[0,1.3],'text-anchor':'top'},paint:{'text-color':'#ffd1c2','text-halo-color':'#0a0e13','text-halo-width':1.6}});
+  // pluviômetros e régua do rio (Cemaden)
+  map.addSource('pluv',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'pluv-glow',type:'circle',source:'pluv',paint:{'circle-radius':['+',8,['*',2.2,['sqrt',['coalesce',['get','mm'],0]]]],'circle-color':'#47d7ff','circle-opacity':.18,'circle-blur':.7}});
+  map.addLayer({id:'pluv',type:'circle',source:'pluv',paint:{'circle-radius':5,'circle-color':['case',['==',['get','tipo'],'h'],'#ffffff','#47d7ff'],'circle-stroke-color':'#0a0e13','circle-stroke-width':1.5}});
+  map.addLayer({id:'pluv-t',type:'symbol',source:'pluv',layout:{'text-field':['get','rot'],'text-font':['Noto Sans Bold'],'text-size':12,'text-offset':[0,-1.5],'text-allow-overlap':true},paint:{'text-color':'#eef3f7','text-halo-color':'#0a0e13','text-halo-width':1.8}});
+  setInterval(rio,5*60e3);
   map.on('click',e=>analisar(e.lngLat.lng,e.lngLat.lat,null,false));
   rio();
   if(!reduz) map.easeTo({bearing:-8,duration:9000,easing:t=>t});
@@ -185,12 +201,28 @@ function ingremesNoCaminho(all){
   return res.sort((a,b)=>b.s-a.s).map(r=>r.n);
 }
 
+// ---------- radar (RainViewer: IPMet/Bauru e outros) ----------
+let RF=[],RI=0,RT=null,RH=null;
+$('bRad').onclick=async()=>{const on=$('bRad').getAttribute('aria-pressed')!=='true';$('bRad').setAttribute('aria-pressed',on);
+  if(!on){clearInterval(RT);RF.forEach(id=>map.setPaintProperty(id,'raster-opacity',0));$('bRad').textContent='Ver a chuva agora (radar)';return}
+  try{const r=await (await fetch('https://api.rainviewer.com/public/weather-maps.json')).json();const past=r.radar.past.slice(-12);
+    RF.forEach(id=>{if(map.getLayer(id))map.removeLayer(id);if(map.getSource(id))map.removeSource(id)});RF=[];
+    past.forEach(p=>{const id='r'+p.time;map.addSource(id,{type:'raster',tiles:[r.host+p.path+'/256/{z}/{x}/{y}/2/1_1.png'],tileSize:256,maxzoom:7});
+      map.addLayer({id,type:'raster',source:id,paint:{'raster-opacity':0,'raster-opacity-transition':{duration:0},'raster-resampling':'linear'}},'ing-glow');RF.push(id)});
+    map.easeTo({zoom:10.6,pitch:45,center:[-48.48,-22.33],duration:reduz?0:1500});
+    clearInterval(RT);RI=0;RT=setInterval(()=>{const k=Math.min(RI,RF.length-1);RF.forEach((id,i)=>map.setPaintProperty(id,'raster-opacity',i===k?.75:0));
+      const t=new Date(past[k].time*1e3).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});$('bRad').textContent=`Radar ${t}${k===RF.length-1?' (último)':''}`;RI=(RI+1)%(RF.length+4)},500);
+  }catch(e){$('bRad').textContent='Radar indisponível'}};
+
 // ---------- rio agora ----------
 async function rio(){
   try{const d=await (await fetch('../data/cemaden.json?t='+Math.floor(Date.now()/3e5))).json();
     const e=d.estacoes.find(x=>/H$/.test(x.cod)); const n=e?.nivel; if(!n?.length)return;
     const [t,v]=n[n.length-1]; const h=new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});
     $('rioT').textContent=`Rio Jaú agora: ${M(v)} m · ${h}`; $('rio').hidden=false;
+    const F=d.estacoes.filter(x=>x.lat&&x.lon).map(x=>{const hid=/H$/.test(x.cod);const nv=hid&&x.nivel?.length?x.nivel[x.nivel.length-1][1]:null;
+      return{type:'Feature',geometry:{type:'Point',coordinates:[x.lon,x.lat]},properties:{tipo:hid?'h':'p',mm:x.acc24hr??0,rot:hid?(nv!=null?`rio ${M(nv)} m`:'régua do rio'):`${Math.round(x.acc24hr??0)} mm em 24 h`}}});
+    map.getSource('pluv')?.setData({type:'FeatureCollection',features:F});
   }catch(e){}
 }
 
@@ -208,6 +240,12 @@ async function maoHand(){
   const c=document.createElement('canvas'); c.width=G.w; c.height=G.h; const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(img,0,0);
   HG=x.getImageData(0,0,G.w,G.h).data;
 }
+let EG=null;
+async function maoEscoa(){const img=new Image(); img.src='data/escoa.png'; await img.decode();
+  const c=document.createElement('canvas'); c.width=G.w; c.height=G.h; const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(img,0,0); EG=x.getImageData(0,0,G.w,G.h).data}
+function escoaEm(lon,lat){const c0=Math.floor((lon-G.x0)/G.dx), r0=Math.floor((lat-G.y0)/G.dy); if(!EG)return null; let best={ha:0,n:0};
+  for(let r=r0-2;r<=r0+2;r++)for(let c=c0-2;c<=c0+2;c++){if(r<0||c<0||r>=G.h||c>=G.w)continue;const i=(r*G.w+c)*4,ha=EG[i]*256+EG[i+1],n=Math.round(2**(EG[i+2]/16))-1;if(ha>best.ha)best={ha,n}}
+  return best}
 function handEm(lon,lat){const c=Math.floor((lon-G.x0)/G.dx), r=Math.floor((lat-G.y0)/G.dy); if(!HG||r<0||c<0||r>=G.h||c>=G.w)return null; const i=(r*G.w+c)*4; return{h:HG[i]/10,cls:Math.round(HG[i+1]/100)}}
 async function enderecoPerto(lon,lat){
   if(!END)[END,EIX]=await Promise.all([fetch('data/enderecos.json').then(r=>r.json()),fetch('data/eixos.json').then(r=>r.json())]);
@@ -222,17 +260,22 @@ async function analisar(lon,lat,nome,busca){
   MK.on('dragend',()=>{const p=MK.getLngLat();analisar(p.lng,p.lat,null,true)});
   gota(lon,lat,busca);
   $('resE').textContent=nome||''; if(!nome)enderecoPerto(lon,lat).then(n=>{$('resE').textContent=n||''});
-  if(!HG)await maoHand();
-  const v=handEm(lon,lat); let html='';
+  if(!HG)await maoHand(); if(!EG)await maoEscoa();
+  const v=handEm(lon,lat), e=escoaEm(lon,lat); let html='';
+  const rk=(RISCO?.features||[]).map(f=>({f,d:Math.hypot((f.geometry.coordinates[0]-lon)*102800,(f.geometry.coordinates[1]-lat)*110540)})).sort((a,b)=>a.d-b.d)[0];
+  let topo='';
+  if(rk&&rk.d<220)topo=`<div class="alerta"><i></i><span><b>Ponto que alaga com frequência</b> · ${esc(rk.f.properties.n)} (${esc(rk.f.properties.cod)}, Plano de Contingência da Defesa Civil)</span></div>`;
   if(v){
     if(v.cls===2&&v.h<4){const cota=LEITO+v.h, p=Math.max(0,CHEIAS[0][1]-cota), p2=Math.max(0,CHEIAS[1][1]-cota);
-      html=p>0?`${boneco(p)}<span><b style="color:#47d7ff">Área de cheia do Rio Jaú.</b> Na noite de 30/11, a água teria chegado a uns <b>${M(p)} m</b> aqui${p2>0?` (e ${M(p2)} m em 25/11)`:''}.</span>`
-              :`<i class="chip" style="background:#1d8fb8"></i><span>Perto do Rio Jaú, ${M(v.h)} m acima dele. A água entra aqui com o rio a ${M(cota)} m, acima das cheias de 2026.</span>`}
-    else if(v.cls===1&&v.h<1.5) html=`<i class="chip" style="background:#8fb7ff"></i><span><b style="color:#8fb7ff">Beira de córrego</b>, ${M(v.h)} m acima dele. Em chuva forte e rápida, pode alagar.</span>`;
-    else if(v.h<3) html=`<i class="chip" style="background:#5d7891"></i><span>A ${M(v.h)} m acima ${v.cls===2?'do rio':'do córrego'} mais próximo. Só alaga em cheia muito grande.</span>`;
-    else html=`<i class="chip" style="background:#3a4855"></i><span>Fora da área de cheia: ${Math.round(v.h)} m acima do curso d'água mais próximo.</span>`;
+      html=p>0?`<div>${boneco(p)}<span><b style="color:#47d7ff">Área de cheia do Rio Jaú.</b> Na noite de 30/11, a água teria chegado a uns <b>${M(p)} m</b> aqui${p2>0?` (e ${M(p2)} m em 25/11)`:''}.</span></div>`
+              :`<div><i class="chip" style="background:#1d8fb8"></i><span>Perto do Rio Jaú, ${M(v.h)} m acima dele. A água entra aqui com o rio a ${M(cota)} m, acima das cheias de 2026.</span></div>`}
+    else if(v.cls===1&&(v.h<1.5||(e&&e.ha>=400&&v.h<6))) html=`<div><i class="chip" style="background:#8fb7ff"></i><span><b style="color:#8fb7ff">Beira de córrego</b>${e&&e.ha>=100?` que recebe a chuva de ${e.ha.toLocaleString('pt-BR')} ha${e.n>=30?` e ${e.n.toLocaleString('pt-BR')} construções`:''}`:''}. Em chuva forte e rápida, a água pode sair do leito aqui.</span></div>`;
+    else if(v.h<3) html=`<div><i class="chip" style="background:#5d7891"></i><span>A ${M(v.h)} m acima ${v.cls===2?'do rio':'do córrego'} mais próximo. Só alaga em cheia muito grande.</span></div>`;
+    else html=`<div><i class="chip" style="background:#3a4855"></i><span>Fora da área de cheia: ${Math.round(v.h)} m acima do curso d'água mais próximo.</span></div>`;
   }
-  $('resC').innerHTML=html;
+  if(e&&e.ha>=8&&e.ha<400&&!(v&&v.cls===2&&v.h<1)){const m3=e.ha*10000*0.105*0.7, pisc=Math.round(m3/2500);
+    html+=`<div class="enx"><i></i><span><b>Enxurrada:</b> a chuva de ${e.n>=30?`<b>${e.n.toLocaleString('pt-BR')} construções</b> e `:''}${e.ha.toLocaleString('pt-BR')} ha da cidade escorre por aqui. Numa chuva como a de 30/11, isso dá ${pisc>=1?`umas <b>${pisc.toLocaleString('pt-BR')} piscinas olímpicas</b> de água`:`${Math.round(m3).toLocaleString('pt-BR')} m³ de água`}.</span></div>`}
+  $('resC').innerHTML=topo+html;
 }
 let END=null,EIX=null;
 const NORM=t=>t.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();
