@@ -145,10 +145,8 @@ function gota(lon,lat){
   const p=caminho(lon,lat);
   if(!p||p.pts.length<3){$('resB').textContent='Fora da área calculada';$('resD').textContent='Toque mais perto da cidade.';$('res').classList.add('on');return}
   const all=p.pts.map(q=>[q[0],q[1]]);
-  // ruas íngremes cruzadas
   const bb=new maplibregl.LngLatBounds(all[0],all[0]); all.forEach(q=>bb.extend(q));
-  const ing=(ING?.features||[]).filter(f=>{const c=f.geometry.type==='LineString'?f.geometry.coordinates:f.geometry.coordinates.flat(1);return c.some(q=>all.some(a=>Math.abs(a[0]-q[0])<.0003&&Math.abs(a[1]-q[1])<.0003))});
-  const nomes=[...new Set(ing.map(f=>f.properties.n).filter(Boolean))];
+  const nomes=ingremesNoCaminho(all);
   const marcas=[{type:'Feature',geometry:{type:'Point',coordinates:all[0]},properties:{ini:true,t:'',fim:false}}];
   for(let m=10;m<p.min-3;m+=10){const q=p.pts.reduce((a,b)=>Math.abs(b[2]-m)<Math.abs(a[2]-m)?b:a);marcas.push({type:'Feature',geometry:{type:'Point',coordinates:[q[0],q[1]]},properties:{t:m+' min',ini:false,fim:false}})}
   const temCor=p.cor!==null&&p.cor<all.length-3;
@@ -163,9 +161,26 @@ function gota(lon,lat){
   anim=requestAnimationFrame(tick);
   const min=Math.round(p.min), km=(all.length*0.03).toLocaleString('pt-BR',{maximumFractionDigits:1});
   const mc=temCor?Math.max(1,Math.round(p.pts[p.cor][2])):null;
-  $('resB').innerHTML=min<=2?'Aqui a água já está no Rio Jaú.':temCor?`A chuva daqui chega a um córrego em <em>${mc} min</em> e ao Rio Jaú em <em>${min} min</em>.`:`A chuva daqui chega ao Rio Jaú em <em>${min} min</em>.`;
-  $('resD').innerHTML=`Percorre cerca de ${km} km e desce ${Math.round(p.queda)} m.`+(nomes.length?` No caminho, <b>${nomes.length===1?'1 rua íngreme':nomes.length+' ruas íngremes'}</b>: ${esc(nomes.slice(0,3).join(', '))}${nomes.length>3?'…':''}.`:'');
+  $('resB').innerHTML=min<=2?'Aqui a água já está no Rio Jaú.':`Em <em>${min} min</em>, a chuva daqui chega ao Rio Jaú.`;
+  const det=[`Desce ${Math.round(p.queda)} m em ${km} km.`];
+  if(temCor&&mc<min-2)det.push(`Antes, passa por um córrego aos ${mc} min.`);
+  if(nomes.length)det.push(`Ganha força na <b>${esc(nomes.slice(0,2).join('</b> e na <b>'))}</b>, que ${nomes.length>1?'são íngremes':'é íngreme'}.`);
+  $('resD').innerHTML=det.join(' ');
   $('res').classList.add('on');
+}
+
+// ruas íngremes que a água realmente percorre (≥ 3 pontos do caminho a menos de 25 m da rua)
+const XY=([lo,la])=>[lo*102800,la*110540];
+function dSeg(p,a,b){const[px,py]=XY(p),[ax,ay]=XY(a),[bx,by]=XY(b);const dx=bx-ax,dy=by-ay,L=dx*dx+dy*dy;let t=L?((px-ax)*dx+(py-ay)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
+function ingremesNoCaminho(all){
+  const res=[];
+  for(const f of (ING?.features||[])){
+    if(f.properties.s<8||!f.properties.n)continue;
+    const ls=f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.coordinates;
+    let k=0;for(const q of all){if(ls.some(l=>l.some((v,i)=>i&&dSeg(q,l[i-1],v)<25)))k++;if(k>=3)break}
+    if(k>=3&&!res.some(r=>r.n===f.properties.n))res.push({n:f.properties.n,s:f.properties.s});
+  }
+  return res.sort((a,b)=>b.s-a.s).map(r=>r.n);
 }
 
 // ---------- rio agora ----------
@@ -192,20 +207,45 @@ $('fc').onsubmit=async ev=>{
   }catch(e){$('casaRes').textContent='Não consegui buscar o endereço agora.'}
 };
 let MK=null;
+let END=null,EIX=null;
+const NORM=t=>t.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();
+const ABR={R:'RUA',AV:'AVENIDA',AL:'ALAMEDA',TV:'TRAVESSA',PCA:'PRACA',PC:'PRACA',DR:'DOUTOR',PROF:'PROFESSOR',CEL:'CORONEL',VER:'VEREADOR',ENG:'ENGENHEIRO',STA:'SANTA',STO:'SANTO'};
 async function geocode(q){
-  const vb='-48.66,-22.22,-48.48,-22.37';
-  try{const r=await (await fetch('https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q:q+', Jaú, SP, Brasil',format:'jsonv2',limit:1,viewbox:vb,bounded:1,addressdetails:1}))).json();
-    if(r[0]){const a=r[0].address||{};return{lon:+r[0].lon,lat:+r[0].lat,nome:[a.road||r[0].name,a.house_number].filter(Boolean).join(', '),exato:!!a.house_number}}}catch(e){}
-  try{const r=await (await fetch('https://photon.komoot.io/api/?'+new URLSearchParams({q:q+', Jaú, SP',limit:1,lat:-22.29,lon:-48.56,bbox:'-48.66,-22.37,-48.48,-22.22'}))).json();
-    const f=r.features?.[0];if(f)return{lon:f.geometry.coordinates[0],lat:f.geometry.coordinates[1],nome:[f.properties.street||f.properties.name,f.properties.housenumber].filter(Boolean).join(', '),exato:!!f.properties.housenumber}}catch(e){}
-  return null;
+  if(!END)[END,EIX]=await Promise.all([fetch('data/enderecos.json').then(r=>r.json()),fetch('data/eixos.json').then(r=>r.json())]);
+  const m=NORM(q).match(/^(.*?)[\s,]*(\d+)?\s*$/); const num=m[2]?+m[2]:null;
+  const tok=m[1].split(' ').map(w=>ABR[w]||w).filter(w=>w&&!['DE','DA','DO','DOS','DAS'].includes(w));
+  const chaves=[...new Set([...Object.keys(END),...Object.keys(EIX)])];
+  let best=null,bs=0;
+  for(const k of chaves){const kw=k.split(' ');let sc=0;for(const w of tok)if(kw.includes(w))sc+=w.length>2?2:0.5;
+    if(['RUA','AVENIDA','ALAMEDA','TRAVESSA','PRACA'].includes(tok[0])&&kw[0]!==tok[0])sc-=1;sc-=kw.length*0.05;if(sc>bs){bs=sc;best=k}}
+  if(!best||bs<2)return null;
+  const nome=best.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase())+(num?', '+num:'');
+  const A=(END[best]||[]);
+  if(num){const ex=A.find(a=>a[0]===num);if(ex)return{lon:ex[1],lat:ex[2],nome,exato:true}}
+  const L=EIX[best];
+  if(!L){if(A.length){const c=A.reduce((x,y)=>Math.abs(y[0]-(num||0))<Math.abs(x[0]-(num||0))?y:x);return{lon:c[1],lat:c[2],nome,exato:false}}return null}
+  // numeração brasileira ≈ metros desde o início da rua: projeta no eixo e ajusta com os endereços conhecidos
+  const pts=L.flat(); let u,o;
+  if(A.length>=2){const lo=A[0],hi=A[A.length-1];o=XY([lo[1],lo[2]]);const h=XY([hi[1],hi[2]]);u=[h[0]-o[0],h[1]-o[1]]}
+  else{let dm=0,pa=pts[0],pb=pts[0];for(const a of pts)for(const b of pts){const d=Math.hypot(...[XY(a)[0]-XY(b)[0],XY(a)[1]-XY(b)[1]]);if(d>dm){dm=d;pa=a;pb=b}}
+    const cen=XY([-48.5575,-22.2935]);const da=Math.hypot(XY(pa)[0]-cen[0],XY(pa)[1]-cen[1]),db=Math.hypot(XY(pb)[0]-cen[0],XY(pb)[1]-cen[1]);
+    const s0=da<db?pa:pb,s1=da<db?pb:pa;o=XY(s0);u=[XY(s1)[0]-o[0],XY(s1)[1]-o[1]]}
+  const ul=Math.hypot(...u)||1;u=[u[0]/ul,u[1]/ul];
+  const proj=p=>{const[x,y]=XY(p);return(x-o[0])*u[0]+(y-o[1])*u[1]};
+  let a=0,b=1;
+  if(A.length>=2){const X=A.map(v=>v[0]),Y=A.map(v=>proj([v[1],v[2]]));const mx=X.reduce((s,v)=>s+v,0)/X.length,my=Y.reduce((s,v)=>s+v,0)/Y.length;
+    const sxx=X.reduce((s,v)=>s+(v-mx)**2,0);b=sxx?X.reduce((s,v,i)=>s+(v-mx)*(Y[i]-my),0)/sxx:1;if(!(b>0.3&&b<3))b=1;a=my-b*mx}
+  else if(A.length===1){a=proj([A[0][1],A[0][2]])-A[0][0]}
+  const alvo=a+b*(num||0);let bp=pts[0],bd=1e12;
+  for(const l of L)for(let i=1;i<l.length;i++)for(let t=0;t<=1;t+=.1){const p=[l[i-1][0]+(l[i][0]-l[i-1][0])*t,l[i-1][1]+(l[i][1]-l[i-1][1])*t];const d=Math.abs(proj(p)-alvo);if(d<bd){bd=d;bp=p}}
+  return{lon:bp[0],lat:bp[1],nome,exato:false,aprox:true};
 }
 async function avaliar(lon,lat,nome0,exato){
   try{
     if(!PRED)PRED=await (await fetch('data/predios.json')).json();
     let best=null,bd=1e9; for(const p of PRED.features){const c=p.geometry.type==='Polygon'?p.geometry.coordinates[0][0]:p.geometry.coordinates[0][0][0];
       const d=Math.hypot((c[0]-lon)*0.927,c[1]-lat); if(d<bd){bd=d;best=p}}
-    const nome=esc(nome0)+(exato?'':'<br><span style="color:#ff7a3d">Achamos só a rua. Arraste o pino branco até a sua casa.</span>');
+    const nome=esc(nome0)+(exato?'':'<br><span style="color:#ff7a3d">Posição estimada pela numeração. Se não for aqui, arraste o pino branco.</span>');
     if(!best||bd>0.0004){$('casaRes').innerHTML=`<b style="color:#eef3f7">${nome}</b><br>Fora do fundo de vale: nem o rio nem os córregos devem chegar aqui. Veja abaixo para onde vai a chuva da sua rua.`;gota(lon,lat);return}
     if(best.properties.t==='c'){$('casaRes').innerHTML=`<b style="color:#eef3f7">${nome}</b><br>Perto de um córrego, ${M(best.properties.h)} m acima dele. Em chuva forte e rápida, a água pode chegar aqui antes do rio subir.`;gota(lon,lat);return}
     const cota=LEITO+best.properties.h, prof=CHEIAS.map(([n,s])=>[n,Math.max(0,s-cota)]);
