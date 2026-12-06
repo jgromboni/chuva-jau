@@ -1,0 +1,26 @@
+name: Endereços CNEFE
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  cnefe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar CNEFE de Jaú
+        run: |
+          B=https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/CSV/Municipio/35_SP/
+          F=$(curl -s "$B" | grep -o 'href="[^"]*3525300[^"]*\.zip"' | head -1 | sed 's/href="//;s/"$//')
+          echo "arquivo: $F"
+          curl -sSfL -o /tmp/jau.zip "$B$F"
+          ls -la /tmp/jau.zip
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/cnefe.py /tmp/jau.zip v2/data/enderecos.json
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add v2/data/enderecos.json
+          git commit -m "Endereços do CNEFE 2022 (IBGE) para Jaú" && git pull --rebase && git push
