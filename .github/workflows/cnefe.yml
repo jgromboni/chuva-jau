@@ -18,9 +18,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python scripts/cnefe.py /tmp/jau.zip v2/data/enderecos.json
+      - run: python scripts/cnefe.py /tmp/jau.zip data/mapa/enderecos.json
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add v2/data/enderecos.json
+          git add data/mapa/enderecos.json
           git commit -m "Endereços do CNEFE 2022 (IBGE) para Jaú" && git pull --rebase && git push

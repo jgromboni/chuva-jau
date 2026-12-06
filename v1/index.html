@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rio Jaú · chuva agora</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+/* VOICE  carta de campo, sóbria: o mapa fala, o texto só legenda
+   IDEA   folha topográfica da bacia com a chuva passando por cima
+   PICTURE relevo sombreado + rede de drenagem + radar animado; régua de 72 h no pé
+   COLOUR papel claro, tinta grafite, rios em azul-ardósia, fundo de vale em ocre hachurado; radar é a única cor forte
+   TYPE   Barlow Condensed para títulos e rótulos, IBM Plex Mono para horas e mm
+   LAYOUT mapa em tela cheia, título no canto, régua do tempo encostada embaixo */
+:root{--paper:#f3f0e8;--ink:#23262b;--mute:#6d6a62;--rio:#2c5878;--ocre:#b5853a;--rain:#1f5fbf;--line:rgba(35,38,43,.18)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:15px/1.4 "IBM Plex Mono",ui-monospace,monospace;overflow:hidden}
+#map{position:absolute;inset:0 0 132px 0}
+.ttl{position:absolute;left:22px;top:18px;pointer-events:none}
+.ttl h1{font:600 46px/1 "Barlow Condensed",sans-serif;margin:0;letter-spacing:.01em}
+.ttl p{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.ttl p b{color:var(--ink);font-weight:500}
+.views{position:absolute;right:16px;top:16px;display:flex;gap:6px}
+.views button{font:500 15px "Barlow Condensed",sans-serif;background:rgba(243,240,232,.9);color:var(--ink);border:1px solid var(--line);padding:9px 14px;min-height:40px;cursor:pointer}
+.views button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.views button:focus-visible{outline:2px solid var(--rain);outline-offset:2px}
+.leg{position:absolute;right:16px;bottom:146px;background:rgba(243,240,232,.92);border:1px solid var(--line);padding:9px 12px;font-size:12px;color:var(--mute);display:grid;gap:6px}
+.leg i{display:inline-block;vertical-align:middle;margin-right:7px}
+.leg .rad{width:84px;height:8px;background:linear-gradient(90deg,#a8d8f0,#4a9be0,#1f5fbf,#0d2a7a)}
+.leg .fv{width:16px;height:10px;background:repeating-linear-gradient(135deg,var(--ocre) 0 1.5px,transparent 1.5px 4px);border:1px solid var(--ocre)}
+.leg .pl{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ink)}
+.leg .rk{font:600 11px "Barlow Condensed";color:#fff;background:#8a2b1d;padding:0 3px}
+#regua{position:absolute;left:0;right:0;bottom:0;height:132px;border-top:1px solid var(--line);background:var(--paper)}
+#regua svg{position:absolute;inset:0;width:100%;height:100%}
+.src{position:absolute;left:22px;bottom:144px;font-size:11px;color:var(--mute);pointer-events:none;max-width:60%}
+.maplibregl-popup-content{font:13px/1.4 "IBM Plex Mono",monospace;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:0;padding:8px 11px;box-shadow:none}
+.maplibregl-popup-content h3{font:600 17px "Barlow Condensed";margin:0 0 2px}
+.maplibregl-popup-tip{display:none}
+.maplibregl-ctrl-attrib{font-size:10px;background:transparent!important}
+@media(max-width:600px){.ttl h1{font-size:34px}.ttl{left:14px;top:12px}.views{top:auto;bottom:146px;right:12px}.leg{display:none}.src{display:none}#map{bottom:120px}#regua{height:120px}}
+@media(prefers-reduced-motion:reduce){.anim{animation:none}}
+</style>
+</head>
+<body>
+<div id="map" role="img" aria-label="Mapa da bacia do Rio Jaú com radar de chuva"></div>
+<div class="ttl"><h1>Rio Jaú</h1><p>chuva agora · radar <b id="rt">carregando…</b></p></div>
+<div class="views">
+  <button id="vb" aria-pressed="true">Bacia</button>
+  <button id="vc" aria-pressed="false">Cidade</button>
+</div>
+<div class="leg">
+  <span><i class="rad"></i>radar: fraca → forte</span>
+  <span><i class="fv"></i>fundo de vale (até 3 m acima do rio)</span>
+  <span><i class="pl"></i>pluviômetro Cemaden, chuva em 24 h</span>
+  <span><i class="pl" style="background:#2c5878;border-color:#2c5878"></i>régua do Rio Jaú (Cemaden)</span>
+  <span><i class="rk">01</i>área de risco · Plano de Contingência</span>
+</div>
+<div class="src">Radar IPMet/Unesp via RainViewer · pluviômetros Cemaden · previsão Open-Meteo (ECMWF, GFS, ICON) · relevo Copernicus DEM · rios e ruas OpenStreetMap/Overture</div>
+<div id="regua"><svg id="rs" aria-label="Chuva na bacia: últimas 24 horas e próximas 48 horas"></svg></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const BACIA=[[-48.62,-22.47],[-48.21,-22.24]], CIDADE=[[-48.605,-22.325],[-48.525,-22.255]];
+const PTS=[[-48.509,-22.353],[-48.509,-22.302],[-48.415,-22.404],[-48.415,-22.353],[-48.415,-22.302],[-48.32,-22.404],[-48.32,-22.353]];
+const fmtH=d=>d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'});
+
+const map=new maplibregl.Map({container:'map',bounds:BACIA,fitBoundsOptions:{padding:40},attributionControl:{compact:true},
+  style:{version:8,glyphs:'https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf',sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#f3f0e8'}}]}});
+map.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
+
+function hatch(){const c=document.createElement('canvas');c.width=c.height=8;const g=c.getContext('2d');g.strokeStyle='#b5853a';g.lineWidth=1.2;
+  g.beginPath();g.moveTo(0,8);g.lineTo(8,0);g.moveTo(-2,2);g.lineTo(2,-2);g.moveTo(6,10);g.lineTo(10,6);g.stroke();return g.getImageData(0,0,8,8)}
+
+map.on('load',async()=>{
+  map.addImage('hatch',hatch());
+  const rel=await (await fetch('../data/relevo.json')).json(); const [w,s,e,n]=rel.bounds;
+  map.addSource('relevo',{type:'image',url:'../data/relevo.png',coordinates:[[w,n],[e,n],[e,s],[w,s]]});
+  map.addLayer({id:'relevo',type:'raster',source:'relevo',paint:{'raster-opacity':.9,'raster-fade-duration':0}});
+  for(const k of ['bacia','municipio','fundo_vale','rios','drenagem','ruas','risco','pluviometros']) map.addSource(k,{type:'geojson',data:'../data/'+k+'.json'});
+  // véu fora da bacia
+  map.addLayer({id:'mun',type:'line',source:'municipio',paint:{'line-color':'#23262b','line-opacity':.35,'line-width':1,'line-dasharray':[1,2.5]}});
+  map.addLayer({id:'ruas-f',type:'line',source:'ruas',filter:['>=',['get','k'],3],minzoom:11,paint:{'line-color':'#23262b','line-opacity':['interpolate',['linear'],['zoom'],11,.08,14,.22],'line-width':['interpolate',['linear'],['zoom'],11,.4,15,1.4]}});
+  map.addLayer({id:'ruas-p',type:'line',source:'ruas',filter:['<=',['get','k'],2],paint:{'line-color':'#23262b','line-opacity':.3,'line-width':['interpolate',['linear'],['zoom'],9,.5,14,2]}});
+  map.addLayer({id:'fv',type:'fill',source:'fundo_vale',paint:{'fill-pattern':'hatch','fill-opacity':.9}});
+  map.addLayer({id:'fv-l',type:'line',source:'fundo_vale',paint:{'line-color':'#b5853a','line-width':.6,'line-opacity':.8}});
+  const W=(k)=>['interpolate',['linear'],['zoom'],9,[0,1.8,1.1,.6,.35][k],14,[0,5,3,1.6,.9][k]];
+  for(const k of [4,3,2,1]) map.addLayer({id:'dr'+k,type:'line',source:'drenagem',filter:['==',['get','k'],k],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#2c5878','line-opacity':[0,1,.9,.75,.5][k],'line-width':W(k)}});
+  map.addLayer({id:'bacia',type:'line',source:'bacia',paint:{'line-color':'#23262b','line-width':1.6,'line-dasharray':[4,2]}});
+  map.addLayer({id:'rio-lbl',type:'symbol',source:'rios',filter:['!=',['get','n'],''],layout:{'symbol-placement':'line','text-field':['get','n'],'text-font':['Noto Sans Italic'],'text-size':['interpolate',['linear'],['zoom'],10,10,14,13],'text-letter-spacing':.08,'symbol-spacing':400},paint:{'text-color':'#2c5878','text-halo-color':'#f3f0e8','text-halo-width':1.5}});
+  const A24=['coalesce',['get','a24'],0];
+  map.addLayer({id:'pl',type:'circle',source:'pluviometros',filter:['!=',['get','tipo'],'h'],paint:{'circle-radius':['+',['interpolate',['linear'],['zoom'],10,3.5,14,6],['*',['sqrt',A24],1.6]],'circle-color':['case',['has','a24'],['interpolate',['linear'],A24,0,'#f3f0e8',10,'#9cc3ea',40,'#1f5fbf',100,'#0d2a7a'],'#f3f0e8'],'circle-stroke-color':'#23262b','circle-stroke-width':1.4}});
+  map.addLayer({id:'hid',type:'circle',source:'pluviometros',filter:['==',['get','tipo'],'h'],paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,4,14,7],'circle-color':'#2c5878','circle-stroke-color':'#f3f0e8','circle-stroke-width':2}});
+  map.addLayer({id:'hid-t',type:'symbol',source:'pluviometros',minzoom:11,filter:['==',['get','tipo'],'h'],layout:{'text-field':['case',['has','lv'],['concat','rio ',['number-format',['get','lv'],{'min-fraction-digits':2,'max-fraction-digits':2}],' m'],'régua do rio'],'text-font':['Noto Sans Italic'],'text-size':11,'text-anchor':'right','text-offset':[-1.1,0]},paint:{'text-color':'#2c5878','text-halo-color':'#f3f0e8','text-halo-width':1.6}});
+  map.addLayer({id:'pl-t',type:'symbol',source:'pluviometros',minzoom:10.5,filter:['has','a24'],layout:{'text-field':['concat',['number-format',A24,{'max-fraction-digits':0}],' mm'],'text-font':['Noto Sans Medium'],'text-size':11,'text-anchor':'left','text-offset':[1.1,0],'text-allow-overlap':true},paint:{'text-color':'#23262b','text-halo-color':'#f3f0e8','text-halo-width':1.6}});
+  map.addLayer({id:'rk',type:'circle',source:'risco',minzoom:11.5,paint:{'circle-radius':9,'circle-color':['match',['get','cl'],'R3','#8a2b1d','#a8573f']}});
+  map.addLayer({id:'rk-t',type:'symbol',source:'risco',minzoom:11.5,layout:{'text-field':['slice',['get','cod'],4],'text-font':['Noto Sans Medium'],'text-size':10,'text-allow-overlap':true},paint:{'text-color':'#fff'}});
+  map.addLayer({id:'lbl-jau',type:'symbol',source:'bacia',maxzoom:11.5,layout:{'text-field':'bacia do Rio Jaú · 423 km²','text-font':['Noto Sans Italic'],'text-size':12,'symbol-placement':'line','text-offset':[0,-.9],'symbol-spacing':900},paint:{'text-color':'#23262b','text-halo-color':'#f3f0e8','text-halo-width':1.5}});
+  const pop=(lyr,html)=>{map.on('click',lyr,e=>{new maplibregl.Popup({closeButton:false}).setLngLat(e.lngLat).setHTML(html(e.features[0].properties)).addTo(map)});
+    map.on('mouseenter',lyr,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',lyr,()=>map.getCanvas().style.cursor='')};
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const mm=v=>v==null||v==='null'?'–':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mm';
+  pop('pl',p=>p.a24===undefined?`<h3>Pluviômetro ${esc(p.n)}</h3>${esc(p.local)}<br><span style="color:#6d6a62">sem leitura no momento</span>`:
+    `<h3>${esc(p.n)}</h3>1 h: ${mm(p.a1)}<br>24 h: ${mm(p.a24)}<br>72 h: ${mm(p.a72)}<br><span style="color:#6d6a62">Cemaden · consultado às ${esc(p.hora)}</span>`);
+  const m2=v=>v==null?'–':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2})+' m';
+  pop('hid',p=>`<h3>Rio Jaú · estação hidrológica</h3>${p.lv!==undefined?`<b>nível agora: ${m2(p.lv)}</b> (${esc(p.lvt)})<br>máximo em 24 h: ${m2(p.lvx)}<br><br>`:''}atenção: ${m2(p.c1)}<br>alerta: ${m2(p.c2)}<br>transbordamento: ${m2(p.c3)}<br><span style="color:#6d6a62">cotas do Cemaden</span>`);
+  cemaden(); setInterval(cemaden,5*60e3);
+  pop('rk',p=>`<h3>${esc(p.cod)} · ${esc(p.cl)}</h3>${esc(p.n)}<br><span style="color:#6d6a62">posição aproximada</span>`);
+  radar(); setInterval(radar,5*60e3);
+});
+
+// ---------- pluviômetros Cemaden ----------
+let MED=null,RIO=null;
+function rioProps(e){
+  const ser=(e.nivel||[]).map(([t,v])=>[new Date(t),v]).filter(x=>!isNaN(x[0]));
+  if(!ser.length)return{};
+  RIO={ser,c1:e.niveis?.cota_atencao,c2:e.niveis?.cota_alerta,c3:e.niveis?.cota_transbordamento};
+  const last=ser[ser.length-1],d24=ser.filter(x=>x[0]>Date.now()-24*36e5);
+  return{lv:last[1],lvt:fmtH(last[0]),lvx:Math.max(...d24.map(x=>x[1]),last[1])};
+}
+async function cemaden(){
+  try{
+    const r=await fetch('../data/cemaden.json?t='+Math.floor(Date.now()/3e5)); if(!r.ok)return;
+    const d=await r.json(); const E=(d.estacoes||[]).filter(e=>e.lat&&e.lon);
+    if(!E.length)return;
+    const hr=h=>{if(!h)return'';const t=new Date(String(h).replace(' ','T')+(/Z|[+-]\d\d:?\d\d$/.test(h)?'':'Z'));return isNaN(t)?String(h):fmtH(t)};
+    map.getSource('pluviometros').setData({type:'FeatureCollection',features:E.map(e=>({type:'Feature',geometry:{type:'Point',coordinates:[e.lon,e.lat]},
+      properties:/H$/.test(e.cod)?{tipo:'h',n:e.nome||e.cod,c1:e.niveis?.cota_atencao,c2:e.niveis?.cota_alerta,c3:e.niveis?.cota_transbordamento,...rioProps(e)}:
+        {tipo:'p',n:e.nome||e.cod,local:e.cidade||'',hora:hr(e.hora),...(e.acc24hr!=null?{a24:e.acc24hr,a1:e.acc1hr,a72:e.acc72hr}:{})}}))});
+    const v=E.filter(e=>e.acc24hr!=null&&e.cidade==='Jaú'); MED=v.length?Math.max(...v.map(e=>e.acc24hr)):null; draw();
+  }catch(e){}
+}
+
+// ---------- radar ----------
+let frames=[],fi=0,timer;
+async function radar(){
+  try{
+    const r=await (await fetch('https://api.rainviewer.com/public/weather-maps.json')).json();
+    const past=r.radar.past.slice(-12);
+    frames.forEach(f=>{if(map.getLayer(f.id))map.removeLayer(f.id);if(map.getSource(f.id))map.removeSource(f.id)});
+    frames=past.map(p=>({id:'r'+p.time,t:new Date(p.time*1e3)}));
+    past.forEach((p,i)=>{const id='r'+p.time;
+      map.addSource(id,{type:'raster',tiles:[r.host+p.path+'/256/{z}/{x}/{y}/2/1_1.png'],tileSize:256,maxzoom:7});
+      map.addLayer({id,type:'raster',source:id,paint:{'raster-opacity':0,'raster-opacity-transition':{duration:0},'raster-resampling':'linear'}},'bacia');});
+    fi=0;clearInterval(timer);
+    const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+    if(still){fi=frames.length-1;show()}else{timer=setInterval(()=>{show();fi=(fi+1)%(frames.length+3)},450)}
+  }catch(e){$('rt').textContent='indisponível'}
+}
+function show(){const k=Math.min(fi,frames.length-1);
+  frames.forEach((f,i)=>map.setPaintProperty(f.id,'raster-opacity',i===k?.72:0));
+  const f=frames[k]; if(f)$('rt').textContent=fmtH(f.t)+(k===frames.length-1?' (último)':'');}
+
+// ---------- previsão / régua ----------
+let H=null;
+async function previsao(){
+  try{
+    const q=new URLSearchParams({latitude:PTS.map(p=>p[1]).join(','),longitude:PTS.map(p=>p[0]).join(','),hourly:'precipitation,precipitation_probability',past_days:1,forecast_days:3,timezone:'America/Sao_Paulo'});
+    const r=await (await fetch('https://api.open-meteo.com/v1/forecast?'+q)).json();
+    const L=Array.isArray(r)?r:[r]; const t=L[0].hourly.time;
+    const avg=k=>t.map((_,i)=>L.reduce((s,x)=>s+(x.hourly[k][i]??0),0)/L.length);
+    const mx=k=>t.map((_,i)=>Math.max(...L.map(x=>x.hourly[k][i]??0)));
+    H={t:t.map(s=>new Date(s+':00-03:00')),mm:avg('precipitation'),mmx:mx('precipitation'),pr:avg('precipitation_probability')};
+    draw();
+  }catch(e){$('rs').innerHTML='<text x="22" y="60" font-size="12" fill="#6d6a62">previsão indisponível</text>'}
+}
+function draw(){
+  const s=$('rs'),W=s.clientWidth,Ht=s.clientHeight; if(!H||!W)return;
+  const now=Date.now(),a=now-24*36e5,b=now+48*36e5;
+  const L=22,R=W-22,top=30,base=Ht-28,x=d=>L+(d-a)/(b-a)*(R-L);
+  const idx=H.t.map((d,i)=>i).filter(i=>H.t[i]>=a-36e5&&H.t[i]<=b);
+  const ymax=Math.max(10,...idx.map(i=>H.mmx[i]));const y=v=>base-(v/ymax)*(base-top);
+  const bw=Math.max(1,(R-L)/72-1);let g='';
+  // grade de dias
+  for(let d=new Date(a);d<=b;d=new Date(d.getTime()+36e5)){const h=+d.toLocaleString('en-US',{hour:'numeric',hour12:false,timeZone:'America/Sao_Paulo'});
+    if(h%24===0){const X=x(d);g+=`<line x1="${X}" x2="${X}" y1="${top-6}" y2="${base}" stroke="rgba(35,38,43,.18)"/><text x="${X+4}" y="${base+16}" font-size="11" fill="#6d6a62">${d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',timeZone:'America/Sao_Paulo'})}</text>`}}
+  let past=0,next=0,pmax=0,pmaxT=null;
+  for(const i of idx){const d=H.t[i],X=x(d),fut=d>now;
+    if(!fut&&d>=a)past+=H.mm[i]; if(fut&&d<=now+24*36e5){next+=H.mm[i];if(H.pr[i]>pmax){pmax=H.pr[i];pmaxT=d}}
+    if(H.mmx[i]>0.05)g+=`<rect x="${X-bw/2}" y="${y(H.mmx[i])}" width="${bw}" height="${base-y(H.mmx[i])}" fill="${fut?'#1f5fbf':'#23262b'}" opacity="${fut?.22:.15}"/>`;
+    if(H.mm[i]>0.05)g+=`<rect x="${X-bw/2}" y="${y(H.mm[i])}" width="${bw}" height="${base-y(H.mm[i])}" fill="${fut?'#1f5fbf':'#23262b'}" opacity="${fut?.85:.6}"/>`;}
+  // nível do rio (cotagrama) nas últimas 24 h, escala própria 0–5,5 m
+  if(RIO){const top2=top+8,yl=v=>base-(Math.max(0,v)/5.5)*(base-top2);
+    const xn=x(now),pts=RIO.ser.filter(p=>p[0]>=a&&p[0]<=now).map(p=>`${x(p[0]).toFixed(1)},${yl(p[1]).toFixed(1)}`);
+    if(RIO.c1!=null){const Y=yl(RIO.c1);g+=`<line x1="${L}" x2="${xn}" y1="${Y}" y2="${Y}" stroke="#a8573f" stroke-width="1" stroke-dasharray="5 3"/><text x="${L+2}" y="${Y-4}" font-size="10.5" fill="#a8573f">rio em atenção · ${RIO.c1.toLocaleString('pt-BR')} m</text>`}
+    if(pts.length>1){g+=`<polyline points="${pts.join(' ')}" fill="none" stroke="#2c5878" stroke-width="2"/>`;
+      const l=RIO.ser[RIO.ser.length-1];g+=`<circle cx="${x(l[0])}" cy="${yl(l[1])}" r="3" fill="#2c5878"/><text x="${x(l[0])-6}" y="${yl(l[1])-7}" text-anchor="end" font-size="11" fill="#2c5878">rio ${l[1].toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})} m</text>`}}
+  // linha de probabilidade
+  const pl=idx.filter(i=>H.t[i]>now).map(i=>`${x(H.t[i]).toFixed(1)},${(base-(H.pr[i]/100)*(base-top)).toFixed(1)}`).join(' ');
+  g+=`<polyline points="${pl}" fill="none" stroke="#1f5fbf" stroke-width="1.2" stroke-dasharray="2 2"/>`;
+  const X0=x(now);
+  g+=`<line x1="${L}" x2="${R}" y1="${base}" y2="${base}" stroke="#23262b" stroke-width="1"/>`;
+  g+=`<line x1="${X0}" x2="${X0}" y1="${top-14}" y2="${base}" stroke="#23262b" stroke-width="1.5"/><text x="${X0}" y="${top-18}" text-anchor="middle" font-size="12" font-weight="500" fill="#23262b">agora</text>`;
+  const f1=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:v<10?1:0});
+  const narrow=W<560;
+  g+=`<text x="${X0-8}" y="${top+2}" text-anchor="end" font-size="12" fill="#23262b">${narrow?'':'últimas 24 h: '}${f1(past)} mm${MED!=null?` · pluviômetro: ${f1(MED)} mm`:''}</text>`;
+  g+=`<text x="${X0+8}" y="${top+2}" font-size="12" fill="#1f5fbf">${narrow?'':'próximas 24 h: '}${f1(next)} mm${pmaxT&&!narrow?` · chance máx. ${Math.round(pmax)}% às ${fmtH(pmaxT)}`:''}</text>`;
+  if(!narrow)g+=`<text x="${R}" y="${base+16}" text-anchor="end" font-size="10.5" fill="#6d6a62">barras: chuva na bacia, mm/h (modelo) · tracejado azul: chance de chuva · linha: nível do Rio Jaú (Cemaden)</text>`;
+  s.innerHTML=g;
+}
+const ro=new ResizeObserver(draw);ro.observe($('rs'));
+previsao(); setInterval(previsao,30*60e3);
+
+// ---------- vistas ----------
+const go=(v)=>{map.fitBounds(v==='c'?CIDADE:BACIA,{padding:40,duration:900});$('vb').setAttribute('aria-pressed',v!=='c');$('vc').setAttribute('aria-pressed',v==='c')};
+$('vb').onclick=()=>go('b');$('vc').onclick=()=>go('c');
+}
+</script>
+</body>
+</html>

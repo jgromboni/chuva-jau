@@ -49,8 +49,8 @@ cc,rr=~T*(xy[:,0],xy[:,1]); rr=rr.astype(int); cc=cc.astype(int)
 zf=fz[rr,cc]; za=acc[rr,cc]
 out={'n':[[int(round((x-BB[0])*1e5)),int(round((y-BB[1])*1e5)),int(round(z*10))] for (x,y),z in zip(xy,zf)],
      'x0':BB[0],'y0':BB[1],'e':[list(e) for e in E],'nomes':names}
-json.dump(out,open('/home/user/chuva-jau/v2/data/sarjeta.json','w'),separators=(',',':'))
-import os;print(os.path.getsize('/home/user/chuva-jau/v2/data/sarjeta.json')/1e6,'MB')
+json.dump(out,open('/home/user/chuva-jau/data/mapa/sarjeta.json','w'),separators=(',',':'))
+import os;print(os.path.getsize('/home/user/chuva-jau/data/mapa/sarjeta.json')/1e6,'MB')
 # --- saídas por terreno livre: de cada ponto baixo da rua, até um nó mais baixo sem cruzar construção ---
 from scipy.spatial import cKDTree
 z=np.array([v[2] for v in out['n']]); nn=len(z)
@@ -75,4 +75,4 @@ for i in range(nn):
     if best is not None: livre.append([i,int(best)])
 out['l']=livre
 print(sum(1 for i in range(nn) if not any(z[j]<z[i] for j in nb[i])),'pontos baixos;',len(livre),'com saída livre')
-json.dump(out,open('/home/user/chuva-jau/v2/data/sarjeta.json','w'),separators=(',',':'))
+json.dump(out,open('/home/user/chuva-jau/data/mapa/sarjeta.json','w'),separators=(',',':'))

@@ -1,4 +1,4 @@
-"""Converte o CNEFE 2022 (IBGE) de Jaú em v2/data/enderecos.json: {rua: [[número, lon, lat], ...]}."""
+"""Converte o CNEFE 2022 (IBGE) de Jaú em data/mapa/enderecos.json: {rua: [[número, lon, lat], ...]}."""
 import csv, io, json, sys, zipfile, unicodedata, collections
 z = zipfile.ZipFile(sys.argv[1]); nome = [n for n in z.namelist() if n.lower().endswith('.csv')][0]
 raw = z.read(nome)
