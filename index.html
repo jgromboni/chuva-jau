@@ -94,7 +94,7 @@ map.on('load',async()=>{
   const A24=['coalesce',['get','a24'],0];
   map.addLayer({id:'pl',type:'circle',source:'pluviometros',filter:['!=',['get','tipo'],'h'],paint:{'circle-radius':['+',['interpolate',['linear'],['zoom'],10,3.5,14,6],['*',['sqrt',A24],1.6]],'circle-color':['case',['has','a24'],['interpolate',['linear'],A24,0,'#f3f0e8',10,'#9cc3ea',40,'#1f5fbf',100,'#0d2a7a'],'#f3f0e8'],'circle-stroke-color':'#23262b','circle-stroke-width':1.4}});
   map.addLayer({id:'hid',type:'circle',source:'pluviometros',filter:['==',['get','tipo'],'h'],paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,4,14,7],'circle-color':'#2c5878','circle-stroke-color':'#f3f0e8','circle-stroke-width':2}});
-  map.addLayer({id:'hid-t',type:'symbol',source:'pluviometros',minzoom:11,filter:['==',['get','tipo'],'h'],layout:{'text-field':'régua do rio','text-font':['Noto Sans Italic'],'text-size':11,'text-anchor':'right','text-offset':[-1.1,0]},paint:{'text-color':'#2c5878','text-halo-color':'#f3f0e8','text-halo-width':1.6}});
+  map.addLayer({id:'hid-t',type:'symbol',source:'pluviometros',minzoom:11,filter:['==',['get','tipo'],'h'],layout:{'text-field':['case',['has','lv'],['concat','rio ',['number-format',['get','lv'],{'min-fraction-digits':2,'max-fraction-digits':2}],' m'],'régua do rio'],'text-font':['Noto Sans Italic'],'text-size':11,'text-anchor':'right','text-offset':[-1.1,0]},paint:{'text-color':'#2c5878','text-halo-color':'#f3f0e8','text-halo-width':1.6}});
   map.addLayer({id:'pl-t',type:'symbol',source:'pluviometros',minzoom:10.5,filter:['has','a24'],layout:{'text-field':['concat',['number-format',A24,{'max-fraction-digits':0}],' mm'],'text-font':['Noto Sans Medium'],'text-size':11,'text-anchor':'left','text-offset':[1.1,0],'text-allow-overlap':true},paint:{'text-color':'#23262b','text-halo-color':'#f3f0e8','text-halo-width':1.6}});
   map.addLayer({id:'rk',type:'circle',source:'risco',minzoom:11.5,paint:{'circle-radius':9,'circle-color':['match',['get','cl'],'R3','#8a2b1d','#a8573f']}});
   map.addLayer({id:'rk-t',type:'symbol',source:'risco',minzoom:11.5,layout:{'text-field':['slice',['get','cod'],4],'text-font':['Noto Sans Medium'],'text-size':10,'text-allow-overlap':true},paint:{'text-color':'#fff'}});
@@ -106,14 +106,21 @@ map.on('load',async()=>{
   pop('pl',p=>p.a24===undefined?`<h3>Pluviômetro ${esc(p.n)}</h3>${esc(p.local)}<br><span style="color:#6d6a62">sem leitura no momento</span>`:
     `<h3>${esc(p.n)}</h3>1 h: ${mm(p.a1)}<br>24 h: ${mm(p.a24)}<br>72 h: ${mm(p.a72)}<br><span style="color:#6d6a62">Cemaden · consultado às ${esc(p.hora)}</span>`);
   const m2=v=>v==null?'–':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2})+' m';
-  pop('hid',p=>`<h3>Rio Jaú · estação hidrológica</h3>atenção: ${m2(p.c1)}<br>alerta: ${m2(p.c2)}<br>transbordamento: ${m2(p.c3)}<br><span style="color:#6d6a62">cotas do Cemaden · leitura do nível em breve</span>`);
+  pop('hid',p=>`<h3>Rio Jaú · estação hidrológica</h3>${p.lv!==undefined?`<b>nível agora: ${m2(p.lv)}</b> (${esc(p.lvt)})<br>máximo em 24 h: ${m2(p.lvx)}<br><br>`:''}atenção: ${m2(p.c1)}<br>alerta: ${m2(p.c2)}<br>transbordamento: ${m2(p.c3)}<br><span style="color:#6d6a62">cotas do Cemaden</span>`);
   cemaden(); setInterval(cemaden,5*60e3);
   pop('rk',p=>`<h3>${esc(p.cod)} · ${esc(p.cl)}</h3>${esc(p.n)}<br><span style="color:#6d6a62">posição aproximada</span>`);
   radar(); setInterval(radar,5*60e3);
 });
 
 // ---------- pluviômetros Cemaden ----------
-let MED=null;
+let MED=null,RIO=null;
+function rioProps(e){
+  const ser=(e.nivel||[]).map(([t,v])=>[new Date(t),v]).filter(x=>!isNaN(x[0]));
+  if(!ser.length)return{};
+  RIO={ser,c1:e.niveis?.cota_atencao,c2:e.niveis?.cota_alerta,c3:e.niveis?.cota_transbordamento};
+  const last=ser[ser.length-1],d24=ser.filter(x=>x[0]>Date.now()-24*36e5);
+  return{lv:last[1],lvt:fmtH(last[0]),lvx:Math.max(...d24.map(x=>x[1]),last[1])};
+}
 async function cemaden(){
   try{
     const r=await fetch('data/cemaden.json?t='+Math.floor(Date.now()/3e5)); if(!r.ok)return;
@@ -121,7 +128,7 @@ async function cemaden(){
     if(!E.length)return;
     const hr=h=>{if(!h)return'';const t=new Date(String(h).replace(' ','T')+(/Z|[+-]\d\d:?\d\d$/.test(h)?'':'Z'));return isNaN(t)?String(h):fmtH(t)};
     map.getSource('pluviometros').setData({type:'FeatureCollection',features:E.map(e=>({type:'Feature',geometry:{type:'Point',coordinates:[e.lon,e.lat]},
-      properties:/H$/.test(e.cod)?{tipo:'h',n:e.nome||e.cod,c1:e.niveis?.cota_atencao,c2:e.niveis?.cota_alerta,c3:e.niveis?.cota_transbordamento}:
+      properties:/H$/.test(e.cod)?{tipo:'h',n:e.nome||e.cod,c1:e.niveis?.cota_atencao,c2:e.niveis?.cota_alerta,c3:e.niveis?.cota_transbordamento,...rioProps(e)}:
         {tipo:'p',n:e.nome||e.cod,local:e.cidade||'',hora:hr(e.hora),...(e.acc24hr!=null?{a24:e.acc24hr,a1:e.acc1hr,a72:e.acc72hr}:{})}}))});
     const v=E.filter(e=>e.acc24hr!=null&&e.cidade==='Jaú'); MED=v.length?Math.max(...v.map(e=>e.acc24hr)):null; draw();
   }catch(e){}
@@ -175,6 +182,12 @@ function draw(){
     if(!fut&&d>=a)past+=H.mm[i]; if(fut&&d<=now+24*36e5){next+=H.mm[i];if(H.pr[i]>pmax){pmax=H.pr[i];pmaxT=d}}
     if(H.mmx[i]>0.05)g+=`<rect x="${X-bw/2}" y="${y(H.mmx[i])}" width="${bw}" height="${base-y(H.mmx[i])}" fill="${fut?'#1f5fbf':'#23262b'}" opacity="${fut?.22:.15}"/>`;
     if(H.mm[i]>0.05)g+=`<rect x="${X-bw/2}" y="${y(H.mm[i])}" width="${bw}" height="${base-y(H.mm[i])}" fill="${fut?'#1f5fbf':'#23262b'}" opacity="${fut?.85:.6}"/>`;}
+  // nível do rio (cotagrama) nas últimas 24 h, escala própria 0–5,5 m
+  if(RIO){const top2=top+8,yl=v=>base-(Math.max(0,v)/5.5)*(base-top2);
+    const xn=x(now),pts=RIO.ser.filter(p=>p[0]>=a&&p[0]<=now).map(p=>`${x(p[0]).toFixed(1)},${yl(p[1]).toFixed(1)}`);
+    if(RIO.c1!=null){const Y=yl(RIO.c1);g+=`<line x1="${L}" x2="${xn}" y1="${Y}" y2="${Y}" stroke="#a8573f" stroke-width="1" stroke-dasharray="5 3"/><text x="${L+2}" y="${Y-4}" font-size="10.5" fill="#a8573f">rio em atenção · ${RIO.c1.toLocaleString('pt-BR')} m</text>`}
+    if(pts.length>1){g+=`<polyline points="${pts.join(' ')}" fill="none" stroke="#2c5878" stroke-width="2"/>`;
+      const l=RIO.ser[RIO.ser.length-1];g+=`<circle cx="${x(l[0])}" cy="${yl(l[1])}" r="3" fill="#2c5878"/><text x="${x(l[0])-6}" y="${yl(l[1])-7}" text-anchor="end" font-size="11" fill="#2c5878">rio ${l[1].toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})} m</text>`}}
   // linha de probabilidade
   const pl=idx.filter(i=>H.t[i]>now).map(i=>`${x(H.t[i]).toFixed(1)},${(base-(H.pr[i]/100)*(base-top)).toFixed(1)}`).join(' ');
   g+=`<polyline points="${pl}" fill="none" stroke="#1f5fbf" stroke-width="1.2" stroke-dasharray="2 2"/>`;
@@ -185,7 +198,7 @@ function draw(){
   const narrow=W<560;
   g+=`<text x="${X0-8}" y="${top+2}" text-anchor="end" font-size="12" fill="#23262b">${narrow?'':'últimas 24 h: '}${f1(past)} mm${MED!=null?` · pluviômetro: ${f1(MED)} mm`:''}</text>`;
   g+=`<text x="${X0+8}" y="${top+2}" font-size="12" fill="#1f5fbf">${narrow?'':'próximas 24 h: '}${f1(next)} mm${pmaxT&&!narrow?` · chance máx. ${Math.round(pmax)}% às ${fmtH(pmaxT)}`:''}</text>`;
-  if(!narrow)g+=`<text x="${R}" y="16" text-anchor="end" font-size="11" fill="#6d6a62">chuva média na bacia, mm/h (claro: ponto mais chuvoso) · tracejado: chance de chuva · estimativa de modelo</text>`;
+  if(!narrow)g+=`<text x="${R}" y="${base+16}" text-anchor="end" font-size="10.5" fill="#6d6a62">barras: chuva na bacia, mm/h (modelo) · tracejado azul: chance de chuva · linha: nível do Rio Jaú (Cemaden)</text>`;
   s.innerHTML=g;
 }
 const ro=new ResizeObserver(draw);ro.observe($('rs'));

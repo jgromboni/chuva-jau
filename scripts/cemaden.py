@@ -51,6 +51,7 @@ def main():
             e.setdefault('nome', r.get('nome') or r.get('nomeestacao'))
             la, lo = crd(r.get('latitude')), crd(r.get('longitude'))
             if la and lo: e['lat'], e['lon'] = la, lo
+            if r.get('offset') is not None: e['offset'] = r['offset']
             niv = {k: r[k] for k in r if any(w in k.lower() for w in ('alerta', 'atencao', 'atenção', 'transb', 'cota', 'nivel', 'nível'))}
             if niv: e['niveis'] = niv
         q = urllib.parse.urlencode({'rede': 11, 'uf': 'SP', 'codibge': ibge})
@@ -74,6 +75,24 @@ def main():
             if not c: continue
             e = est.setdefault(c, {'cod': c, 'cidade': cidade})
             e.update(hora=r.get('datahora'), **{k: num(r.get(k)) for k in ('acc1hr', 'acc3hr', 'acc24hr', 'acc72hr')})
+    # nível do rio: estação hidrológica, sensor 20 = distância do sensor à água; nível = offset - valor
+    agora = datetime.datetime.now(datetime.timezone.utc)
+    for e in est.values():
+        if not e['cod'].endswith('H') or e.get('offset') is None: continue
+        q = urllib.parse.urlencode({'rede': 11, 'codigo': e['cod'], 'sensor': 20,
+                                    'inicio': (agora - datetime.timedelta(hours=72)).strftime('%Y%m%d%H%M'), 'fim': agora.strftime('%Y%m%d%H%M')})
+        try:
+            r = urllib.request.Request(f'{BASE}/pcds/dados_pcd?{q}', headers={'token': t, 'User-Agent': 'chuva-jau/1.0'})
+            txt = urllib.request.urlopen(r, timeout=60).read().decode('utf-8', 'replace')
+            ser = []
+            for ln in txt.splitlines():
+                c = ln.split(';')
+                if len(c) >= 9 and c[0] == e['cod']:
+                    v = num(c[8])
+                    if v is not None and c[9:10] in (['0000'], []): ser.append([c[6][:16].replace(' ', 'T') + 'Z', round(e['offset'] - v, 2)])
+            e['nivel'] = ser
+            print('nível', e['cod'], len(ser), 'leituras', ser[-1] if ser else '')
+        except Exception as x: print('nível', e['cod'], type(x).__name__, getattr(x, 'code', ''))
     out = {'atualizado': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'),
            'fonte': 'Cemaden/MCTI - Plataforma de Entrega de Dados', 'estacoes': sorted(est.values(), key=lambda e: e['cod'])}
     print(len(est), 'estações;', sum(1 for e in est.values() if e.get('acc24hr') is not None), 'com acumulado')
