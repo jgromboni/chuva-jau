@@ -14,7 +14,9 @@
    COLOUR  noite #0a0e13; água ciano #47d7ff; enxurrada laranja #ff7a3d; texto claro
    TYPE    Inter Tight no título, Inter no resto
    LAYOUT  mapa em tela cheia; vidro fosco em cima (pergunta) e embaixo (resposta); painel "minha casa" à direita */
-:root{--bg:#0a0e13;--ink:#eef3f7;--mute:#93a1ad;--agua:#47d7ff;--enx:#ff7a3d;--glass:rgba(14,20,27,.62);--edge:rgba(255,255,255,.09)}
+:root{--bg:#0a0e13;--ink:#eef3f7;--mute:#93a1ad;--agua:#47d7ff;--enx:#ff7a3d;--glass:rgba(14,20,27,.62);--edge:rgba(255,255,255,.09);--soft:rgba(255,255,255,.06);--painel:rgba(12,17,23,.88)}
+[data-tema=claro]{--bg:#e9edf0;--ink:#15212c;--mute:#566673;--agua:#0b8ec4;--enx:#e0601f;--glass:rgba(255,255,255,.8);--edge:rgba(20,33,44,.12);--soft:rgba(20,33,44,.05);--painel:rgba(250,251,252,.95)}
+[data-tema=claro] svg text[fill="#93a1ad"]{fill:var(--mute)}[data-tema=claro] svg text[fill="#eef3f7"]{fill:var(--ink)}[data-tema=claro] svg [stroke="#2a3540"]{stroke:#d3dae0}[data-tema=claro] svg [stroke="#4a5866"]{stroke:#9aa7b2}[data-tema=claro] svg [stroke="#0a0e13"]{stroke:#fff}[data-tema=claro] .cam .sw{background:#cfd7de}[data-tema=claro] .maplibregl-ctrl-attrib{background:rgba(255,255,255,.7)!important}[data-tema=claro] .maplibregl-ctrl-attrib a{color:#3a4652}[data-tema=claro] .ico.chove .gotas{stroke:var(--agua)}[data-tema=claro] .sim input{accent-color:#0b8ec4}[data-tema=claro] svg text[fill="#ffd166"]{fill:#b88a00}[data-tema=claro] svg [stroke="#ffd166"]{stroke:#d4a300}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;height:100dvh;position:fixed;inset:0;overscroll-behavior:none;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
@@ -51,13 +53,13 @@ h1{font:700 27px/1.08 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
 .hud{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;z-index:3}
 .hud>*{pointer-events:auto}.hud .top{position:static}
 .esq{display:flex;flex-direction:column;gap:10px;align-items:flex-start;max-width:440px}
-.rail{display:flex;gap:8px}
+.rail{display:flex;gap:8px}.ico .lua{display:none}[data-tema=claro] .ico .lua{display:block}[data-tema=claro] .ico .sol{display:none}
 .ico{width:52px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;color:var(--ink);cursor:pointer;padding:0;font:600 11px Inter,sans-serif;border-radius:16px}
 .ico span{line-height:1;margin-top:1px}.ico .gotas{opacity:0}.ico.chove .gotas{opacity:1;stroke:var(--agua)}.ico.chove{border-color:rgba(71,215,255,.6);box-shadow:0 0 18px rgba(71,215,255,.25)}
 .ico[aria-expanded=true]{border-color:#47d7ff;background:rgba(71,215,255,.16)}
 .ico:focus-visible{outline:2px solid var(--agua);outline-offset:2px}
 .dir{width:300px}.dir .busca{position:static;width:auto}
-#painel{position:absolute;left:0;top:0;bottom:0;width:min(380px,100%);border-radius:0 18px 18px 0;z-index:6;padding:22px 22px 16px;overflow-y:auto;transform:translateX(-102%);transition:transform .35s ease;background:rgba(12,17,23,.88)}
+#painel{position:absolute;left:0;top:0;bottom:0;width:min(380px,100%);border-radius:0 18px 18px 0;z-index:6;padding:22px 22px 16px;overflow-y:auto;transform:translateX(-102%);transition:transform .35s ease;background:var(--painel)}
 #painel.on{transform:none}
 #painel h3{font:600 12px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:22px 0 8px}
 .clima{display:grid;gap:6px;padding-right:30px}
@@ -70,9 +72,9 @@ h1{font:700 27px/1.08 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
 .pl{display:flex;justify-content:space-between;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--edge);color:var(--ink);font:14px Inter,sans-serif;padding:9px 0;cursor:pointer;text-align:left}
 .pl span:last-child{color:var(--mute);white-space:nowrap}.pl:hover span:first-child{text-decoration:underline}
 .plD{padding:8px 0 12px;border-bottom:1px solid var(--edge)}.plD .acc{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;color:var(--mute)}.plD .acc b{color:var(--ink)}.plD svg{width:100%;height:auto;margin-top:6px}.plL{font-size:12px;color:var(--mute);min-height:16px}.pl[aria-expanded=true] span:first-child{color:var(--agua)}
-.pBtn{margin-top:18px;width:100%;font:600 14px Inter,sans-serif;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--edge);border-radius:12px;padding:11px;cursor:pointer}
+.pBtn{margin-top:18px;width:100%;font:600 14px Inter,sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--edge);border-radius:12px;padding:11px;cursor:pointer}
 .pBtn[aria-pressed=true]{border-color:#6fd38a;background:rgba(111,211,138,.15)}
-.sim{margin-top:12px;padding:12px;border:1px solid var(--edge);border-radius:12px;background:rgba(255,255,255,.03)}
+.sim{margin-top:12px;padding:12px;border:1px solid var(--edge);border-radius:12px;background:var(--soft)}
 .sim label{font-size:13px;color:var(--ink);display:block;margin-bottom:6px}.sim input{width:100%;accent-color:#47d7ff}
 .sim .ms{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}.sim output{display:block;font-size:13px;color:var(--mute);margin-top:6px}.sim output b{color:var(--ink)}
 #simP{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;font-size:14px;border-color:rgba(71,215,255,.6)}#simP span{cursor:pointer}#simP b{color:var(--agua)}#simP button{border:0;background:rgba(255,255,255,.08);color:var(--ink);width:30px;height:30px;border-radius:9px;font-size:18px;cursor:pointer}
@@ -83,7 +85,7 @@ h1{font:700 27px/1.08 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
 .fonte{font-size:11.5px;color:var(--mute);margin:14px 0 0}
 .cam{padding:8px 6px;display:grid;width:300px}
 .cam label{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;cursor:pointer;font-size:14px}
-.cam label:hover{background:rgba(255,255,255,.05)}
+.cam label:hover{background:var(--soft)}
 .cam .sw{margin-left:auto;appearance:none;width:34px;height:20px;border-radius:10px;background:#2a3540;position:relative;cursor:pointer;flex:none;transition:.2s}
 .cam .sw::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#93a1ad;transition:.2s}
 .cam .sw:checked{background:rgba(71,215,255,.45)}.cam .sw:checked::after{left:17px;background:#fff}
@@ -92,7 +94,7 @@ h1{font:700 27px/1.08 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
 .cam small{display:block;color:var(--mute);font-size:11.5px;padding:6px 8px 2px}
 #chuva{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity 1.2s}#chuva.on{opacity:1}
 #flash{position:absolute;inset:0;pointer-events:none;z-index:2;background:#dfe9ff;opacity:0}
-.x{position:absolute;right:10px;top:8px;width:32px;height:32px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer;border-radius:8px}.x:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+.x{position:absolute;right:10px;top:8px;width:32px;height:32px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer;border-radius:8px}.x:hover{color:var(--ink);background:var(--soft)}
 #est{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;transition:.4s;padding:16px 20px 12px;width:min(600px,calc(100% - 32px));pointer-events:none;z-index:3}
 #est.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #est .end{font-size:12.5px;color:var(--mute);margin-bottom:4px}
@@ -119,6 +121,7 @@ h1{font:700 27px/1.08 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
   <div class="top glass"><h1>Monitoramento de Chuva e Riscos de Alagamento · Jaú</h1><p>Toque em qualquer ponto de Jaú: veja para onde vai a água e se ali alaga.</p></div>
   <div class="rail">
     <button class="ico glass" id="bClima" aria-expanded="false" aria-controls="painel" aria-label="Clima e rio agora"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 18a4.5 4.5 0 1 1 .9-8.9A6 6 0 0 1 19.5 11 3.5 3.5 0 0 1 18 18Z"/><path class="gotas" d="M9 21l-.6 1.5M13 21l-.6 1.5M17 21l-.6 1.5"/></svg><span id="icoT">--°</span></button>
+    <button class="ico glass" id="bTema" aria-label="Modo claro ou escuro"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><g class="sol"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g><path class="lua" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg></button>
     <button class="ico glass" id="bCam" aria-expanded="false" aria-controls="cam" aria-label="Camadas"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 16 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg></button>
   </div>
   <button id="alerta" hidden><i></i><span id="alertaT"></span></button>
@@ -257,7 +260,7 @@ map.on('load',async()=>{
     if(f.length){estacao(f[0].properties.cod);return}
     analisar(e.lngLat.lng,e.lngLat.lat,null,false)});
   for(const l of ['pluv','pluv-t']){map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='')}
-  camadas(); rio();
+  camadas(); rio(); tema(TEMA);
   if(!reduz) map.easeTo({bearing:-8,duration:9000,easing:t=>t});
 });
 
@@ -554,6 +557,22 @@ $('simR').oninput=async()=>{SIM=+$('simR').value;inundar(SIM);const k=await casa
   $('simPT').innerHTML=`Simulação: <b>${M(SIM)} m</b>`+(SIM>=LEITO?` · ~${k.toLocaleString('pt-BR')} construções`:'');
   $('simO').innerHTML=SIM<LEITO?`<b>${M(SIM)} m</b>: a água fica no leito`:`<b>${M(SIM)} m</b>: ~<b>${k.toLocaleString('pt-BR')} construções</b> na área que pode alagar`+(Math.abs(SIM-3.37)<.06?' (pico de 30/11)':Math.abs(SIM-4.42)<.06?' (pico de 25/10)':'')};
 
+// ---------- modo claro / escuro ----------
+const TEMAS={escuro:{bg:'#0a0e13',hsS:'#000',hsH:'#3a4a58',hsA:'#0f1820',agua:'#0d2a3a',rios:'#1f8fb8',ruas:'#26313c',pred:'#1a222b',txt:'#eef3f7',halo:'#0a0e13',nome:'#dfe7ee',nomeH:'#26313c',risco:'#ffd1c2'},
+  claro:{bg:'#e9edf0',hsS:'#8e9aa5',hsH:'#ffffff',hsA:'#c3ccd4',agua:'#b5d9ec',rios:'#3a9cc8',ruas:'#ffffff',pred:'#d0d7dd',txt:'#15212c',halo:'#ffffff',nome:'#3a4652',nomeH:'#ffffff',risco:'#b8321c'}};
+let TEMA=(()=>{try{return localStorage.getItem('tema')}catch(e){return null}})()||'escuro';
+function tema(t){TEMA=t;document.documentElement.dataset.tema=t;try{localStorage.setItem('tema',t)}catch(e){}
+  const c=TEMAS[t],sp=(l,k,v)=>{if(map.getLayer(l))map.setPaintProperty(l,k,v)};
+  sp('bg','background-color',c.bg);sp('hs','hillshade-shadow-color',c.hsS);sp('hs','hillshade-highlight-color',c.hsH);sp('hs','hillshade-accent-color',c.hsA);
+  sp('agua','fill-color',c.agua);sp('rios','line-color',c.rios);sp('ruas','line-color',c.ruas);sp('predios','fill-extrusion-color',c.pred);
+  sp('ruas-nome','text-color',c.nome);sp('ruas-nome','text-halo-color',c.nomeH);
+  for(const l of ['marcas-t','pluv-t'])sp(l,'text-color',c.txt),sp(l,'text-halo-color',c.halo);
+  sp('risco-t','text-color',c.risco);sp('risco-t','text-halo-color',c.halo);sp('fora','line-color',c.bg);sp('pluv','circle-stroke-color',c.halo);
+  sp('marcas','circle-color',['case',['get','fim'],'#47d7ff',['get','ini'],'#ffffff',c.bg]);
+  $('bTema').setAttribute('aria-label',t==='claro'?'Mudar para o modo escuro':'Mudar para o modo claro')}
+document.documentElement.dataset.tema=TEMA;
+$('bTema').onclick=()=>tema(TEMA==='claro'?'escuro':'claro');
+
 // ---------- clima agora (Open-Meteo + pluviômetros) ----------
 let OM=null;
 const COND=c=>c==null?'':c===0?'Céu limpo':c<=2?'Poucas nuvens':c===3?'Nublado':c<=48?'Neblina':c<=57?'Garoa':c<=67?'Chuva':c<=77?'Chuva':c<=82?'Pancadas de chuva':'Trovoada';
@@ -610,11 +629,11 @@ function chuvaTela(){
 function desenha(dt){
   const W=innerWidth,H=innerHeight,c=OM?.current, para=((c?.wind_direction_10m??200)+180-map.getBearing())*Math.PI/180;
   const sx=Math.sin(para)*Math.min(.45,(c?.wind_speed_10m??8)/40), vel=RAIN<2?.55:RAIN<10?.8:1.05;
-  CX.clearRect(0,0,W,H);CX.fillStyle='rgba(4,8,12,'+Math.min(.28,.08+RAIN/60)+')';CX.fillRect(0,0,W,H);
+  CX.clearRect(0,0,W,H);CX.fillStyle=TEMA==='claro'?'rgba(70,90,110,'+Math.min(.16,.04+RAIN/90)+')':'rgba(4,8,12,'+Math.min(.28,.08+RAIN/60)+')';CX.fillRect(0,0,W,H);
   CX.lineCap='round';CX.lineWidth=1.1;
   for(const g of GOT){const s=g.v*vel*dt;g.y+=s;g.x+=s*sx;
     if(g.y>H+20){g.y=-20;g.x=Math.random()*W}if(g.x>W+20)g.x=-20;if(g.x<-20)g.x=W+20;
-    CX.strokeStyle=`rgba(190,225,255,${g.a})`;CX.beginPath();CX.moveTo(g.x,g.y);CX.lineTo(g.x-g.l*sx,g.y-g.l);CX.stroke()}
+    CX.strokeStyle=TEMA==='claro'?`rgba(40,95,150,${g.a+.1})`:`rgba(190,225,255,${g.a})`;CX.beginPath();CX.moveTo(g.x,g.y);CX.lineTo(g.x-g.l*sx,g.y-g.l);CX.stroke()}
 }
 
 // ---------- endereço + minha casa alaga ----------
