@@ -1,0 +1,22 @@
+name: Investigar sensores do rio
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  rio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - env:
+          CEMADEN_EMAIL: ${{ secrets.CEMADEN_EMAIL }}
+          CEMADEN_SENHA: ${{ secrets.CEMADEN_SENHA }}
+        run: python scripts/investigar_rio.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/rio_jau_investigacao.json
+          git commit -m "Investigação dos sensores do Rio Jaú" && git pull --rebase && git push
