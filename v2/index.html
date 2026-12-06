@@ -311,7 +311,8 @@ async function rio(){
   try{D=await (await fetch('../data/cemaden.json?t='+Math.floor(Date.now()/3e5))).json();
     const e=D.estacoes.find(x=>/H$/.test(x.cod)); const n=e?.nivel;
     if(n?.length){const [t,v]=n[n.length-1];
-      $('rioT').innerHTML=`Rio Jaú: <b style="color:#eef3f7">${M(v)} m</b> às ${HM(t)} · ${v>=LEITO?'fora do leito':v>=1.8?'cheio':'normal'}`;$('clR').hidden=false}
+      const velho=Date.now()-Date.parse(t)>3*36e5;
+      $('rioT').innerHTML=`Rio Jaú: <b style="color:#eef3f7">${M(v)} m</b> às ${HM(t)} · `+(velho?'régua sem enviar dados':v>=LEITO?'fora do leito':v>=1.8?'cheio':'normal');$('clR').hidden=false}
     const F=D.estacoes.filter(x=>x.lat&&x.lon&&x.cidade==='Jaú').map(x=>{const hid=/H$/.test(x.cod);const nv=hid&&x.nivel?.length?x.nivel[x.nivel.length-1][1]:null;
       return{type:'Feature',geometry:{type:'Point',coordinates:[x.lon,x.lat]},properties:{cod:x.cod,tipo:hid?'h':'p',mm:x.acc24hr??0,rot:hid?(nv!=null?`rio ${M(nv)} m`:'régua do rio'):`${Math.round(x.acc24hr??0)} mm em 24 h`}}});
     map.getSource('pluv')?.setData({type:'FeatureCollection',features:F});
@@ -357,7 +358,8 @@ function painelRio(e){
   $('estB').innerHTML=v==null?'Sem leitura recente':`<em>${M(v)} m</em> às ${HM(t)}`+(v>=LEITO?' · fora do leito':'');
   const mx=n.length?Math.max(...n.map(p=>p[1])):null;
   $('estA').innerHTML=(v!=null&&v<LEITO?`<span>faltam <b>${M(LEITO-v)} m</b> para sair do leito</span>`:'')+`<span>sai do leito em <b>${M(LEITO)} m</b> (visto em 30/11)</span><span>pico de 30/11 <b>${M(CHEIAS[0][1])} m</b></span>${mx!=null?`<span>máx. em 72 h <b>${M(mx)} m</b></span>`:''}`;
-  const base='A estação envia em lotes: a leitura chega com 1 a 2 h de atraso.';
+  const h=t?Math.floor((Date.now()-Date.parse(t))/36e5):0;
+  const base=h>=3?`A régua do Cemaden não envia leitura nova há ${h} h (última às ${HM(t)}). O nível de agora pode ser outro.`:'A estação envia em lotes: a leitura chega com 1 a 2 h de atraso.';
   $('estG').innerHTML=n.length>1?linha(n):''; $('estL').textContent=base; liga(base);
   $('est').classList.add('on');
 }
