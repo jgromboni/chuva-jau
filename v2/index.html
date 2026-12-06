@@ -50,18 +50,29 @@ h1{font:700 32px/1.05 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
 .leg i{display:inline-block;width:18px;height:4px;border-radius:2px}
 .hud{position:absolute;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;z-index:3}
 .hud>*{pointer-events:auto}.hud .top{position:static}
-.dir{display:flex;flex-direction:column;gap:8px;width:310px}
-.dir .busca{position:static;width:auto}
-.clima{padding:12px 14px;display:grid;gap:6px}
-.cl1{display:flex;align-items:baseline;gap:10px}.cl1 b{font:700 26px/1 "Inter Tight",sans-serif}.cl1 span{color:var(--ink);font-size:14px}
-.cl2{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;text-align:left;cursor:pointer;font-family:inherit}
-.cl2 i{width:8px;height:8px;border-radius:50%;background:var(--agua);box-shadow:0 0 10px var(--agua);flex:none}.cl2:hover{color:var(--ink)}
-.cl3{display:flex;align-items:flex-end;gap:8px;font-size:11.5px;color:var(--mute)}.cl3 svg{flex:1;height:30px}
-.clP{font-size:13px;color:var(--ink)}.clP:empty{display:none}
-.clima.chove{border-color:rgba(71,215,255,.55);box-shadow:0 0 24px rgba(71,215,255,.18)}
-.camB{font:600 14px Inter,sans-serif;color:var(--ink);padding:10px 14px;min-height:42px;cursor:pointer;display:flex;gap:8px;align-items:center;justify-content:center}
-.camB[aria-expanded=true]{border-color:#47d7ff}
-.cam{padding:8px 6px;display:grid}
+.esq{display:flex;flex-direction:column;gap:10px;align-items:flex-start;max-width:440px}
+.rail{display:flex;gap:8px}
+.ico{width:52px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;color:var(--ink);cursor:pointer;padding:0;font:600 11px Inter,sans-serif;border-radius:16px}
+.ico span{line-height:1;margin-top:1px}.ico .gotas{opacity:0}.ico.chove .gotas{opacity:1;stroke:var(--agua)}.ico.chove{border-color:rgba(71,215,255,.6);box-shadow:0 0 18px rgba(71,215,255,.25)}
+.ico[aria-expanded=true]{border-color:#47d7ff;background:rgba(71,215,255,.16)}
+.ico:focus-visible{outline:2px solid var(--agua);outline-offset:2px}
+.dir{width:300px}.dir .busca{position:static;width:auto}
+#painel{position:absolute;left:0;top:0;bottom:0;width:min(380px,100%);border-radius:0 18px 18px 0;z-index:6;padding:22px 22px 16px;overflow-y:auto;transform:translateX(-102%);transition:transform .35s ease;background:rgba(12,17,23,.88)}
+#painel.on{transform:none}
+#painel h3{font:600 12px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:22px 0 8px}
+.clima{display:grid;gap:6px;padding-right:30px}
+.cl1{display:flex;align-items:baseline;gap:12px}.cl1 b{font:700 44px/1 "Inter Tight",sans-serif}.cl1 span{color:var(--ink);font-size:15px}
+.cl2{font-size:14px;color:var(--ink);display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;text-align:left;cursor:pointer;font-family:inherit}
+.cl2 i{width:8px;height:8px;border-radius:50%;background:var(--agua);box-shadow:0 0 10px var(--agua);flex:none}.cl2:hover{text-decoration:underline}
+.clP{font-size:14px;color:var(--ink)}.clP:empty{display:none}
+.rioX{font-size:13px;color:var(--mute);margin-top:6px}.rioX b{color:var(--ink)}.rioX svg{width:100%;height:auto;margin-top:8px}
+#clH{width:100%;height:auto}
+.pl{display:flex;justify-content:space-between;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--edge);color:var(--ink);font:14px Inter,sans-serif;padding:9px 0;cursor:pointer;text-align:left}
+.pl span:last-child{color:var(--mute);white-space:nowrap}.pl:hover span:first-child{text-decoration:underline}
+.pBtn{margin-top:18px;width:100%;font:600 14px Inter,sans-serif;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--edge);border-radius:12px;padding:11px;cursor:pointer}
+.pBtn[aria-pressed=true]{border-color:#6fd38a;background:rgba(111,211,138,.15)}
+.fonte{font-size:11.5px;color:var(--mute);margin:14px 0 0}
+.cam{padding:8px 6px;display:grid;width:300px}
 .cam label{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:10px;cursor:pointer;font-size:14px}
 .cam label:hover{background:rgba(255,255,255,.05)}
 .cam .sw{margin-left:auto;appearance:none;width:34px;height:20px;border-radius:10px;background:#2a3540;position:relative;cursor:pointer;flex:none;transition:.2s}
@@ -82,12 +93,11 @@ h1{font:700 32px/1.05 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
 #est .lt{font-size:12.5px;color:var(--mute);min-height:18px;margin-top:2px}
 #est .lt b{color:var(--ink)}
 .maplibregl-ctrl-attrib{background:rgba(10,14,19,.6)!important;color:#93a1ad}.maplibregl-ctrl-attrib a{color:#b9c6d1}
-@media(max-width:720px){.maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{display:none}.hud{flex-direction:column;align-items:stretch;gap:8px}.dir{width:auto}.clima{padding:10px 12px}.cl1 b{font-size:22px}.cl3{display:none}
-  .camB{position:fixed;right:16px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);padding:8px 12px;font-size:13px;z-index:4}
-  .cam{position:fixed;right:16px;left:16px;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 118px);z-index:5}
-  #est{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 118px)}#est .big{font-size:21px}
+@media(max-width:720px){.maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{display:none}.hud{flex-direction:column;align-items:stretch;gap:8px}.esq{max-width:none}.dir{width:auto}.ico{width:46px;height:46px}
+  .cam{width:auto;align-self:stretch}
+  #est{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px)}#est .big{font-size:21px}
   .busca{position:fixed!important;bottom:max(14px,env(safe-area-inset-bottom));left:16px;right:16px;z-index:4}
-.radarB{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);right:16px;font-size:13px;padding:8px 12px}#res{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 118px)!important}h1{font-size:22px}.top{right:16px;max-width:none;padding:12px 14px}.top p{display:none}.rio{display:none}.busca{top:auto;bottom:max(14px,env(safe-area-inset-bottom));left:16px;right:16px;width:auto}
+.radarB{top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);right:16px;font-size:13px;padding:8px 12px}#res{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px)!important}h1{font-size:22px}.top{right:16px;max-width:none;padding:12px 14px}.top p{display:none}.rio{display:none}.busca{top:auto;bottom:max(14px,env(safe-area-inset-bottom));left:16px;right:16px;width:auto}
   #res{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px)}#res .big{font-size:21px}.leg{display:none}}
 </style>
 </head>
@@ -95,24 +105,37 @@ h1{font:700 32px/1.05 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
 <div id="map" aria-label="Mapa 3D de Jaú: toque para ver o caminho da chuva até o rio"></div>
 <canvas id="chuva" aria-hidden="true"></canvas><div id="flash" aria-hidden="true"></div>
 <div class="hud">
-<div class="top glass"><h1>Para onde vai a chuva que cai na sua rua?</h1><p>Toque em qualquer ponto de Jaú: veja para onde vai a água e se ali alaga.</p></div>
-<div class="dir">
-  <section class="clima glass" id="clima" aria-label="Clima agora em Jaú">
-    <div class="cl1"><b id="clT">--°</b><span id="clC">Clima agora</span></div>
-    <div class="clP" id="clP"></div>
-    <button class="cl2" id="clR" hidden><i></i><span id="rioT"></span></button>
-    <div class="cl3"><svg id="clH" viewBox="0 0 240 30" preserveAspectRatio="none" role="img" aria-label="Chuva prevista nas próximas 12 horas"></svg><span>próx. 12 h</span></div>
-  </section>
-  <form class="busca glass" id="fc"><input id="end" placeholder="Buscar endereço" autocomplete="street-address" aria-label="Buscar endereço"><button aria-label="Buscar">→</button></form>
-  <button class="camB glass" id="bCam" aria-expanded="false" aria-controls="cam"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 16 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>Camadas</button>
+<div class="esq">
+  <div class="top glass"><h1>Para onde vai a chuva que cai na sua rua?</h1><p>Toque em qualquer ponto de Jaú: veja para onde vai a água e se ali alaga.</p></div>
+  <div class="rail">
+    <button class="ico glass" id="bClima" aria-expanded="false" aria-controls="painel" aria-label="Clima e rio agora"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 18a4.5 4.5 0 1 1 .9-8.9A6 6 0 0 1 19.5 11 3.5 3.5 0 0 1 18 18Z"/><path class="gotas" d="M9 21l-.6 1.5M13 21l-.6 1.5M17 21l-.6 1.5"/></svg><span id="icoT">--°</span></button>
+    <button class="ico glass" id="bCam" aria-expanded="false" aria-controls="cam" aria-label="Camadas"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 16 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg></button>
+  </div>
   <div class="cam glass" id="cam" hidden></div>
 </div>
+<div class="dir"><form class="busca glass" id="fc"><input id="end" placeholder="Buscar endereço" autocomplete="street-address" aria-label="Buscar endereço"><button aria-label="Buscar">→</button></form></div>
 </div>
+<aside id="painel" class="glass" aria-label="Clima e rio agora">
+  <button class="x" id="fPainel" aria-label="Fechar">×</button>
+  <section class="clima" id="clima">
+    <div class="cl1"><b id="clT">--°</b><span id="clC">Clima agora</span></div>
+    <div class="clP" id="clP"></div>
+  </section>
+  <h3>Rio Jaú</h3>
+  <button class="cl2" id="clR" hidden><i></i><span id="rioT"></span></button>
+  <div class="rioX" id="rioX"></div>
+  <h3>Chuva nas próximas 12 h</h3>
+  <svg id="clH" viewBox="0 0 300 70" role="img" aria-label="Chuva prevista nas próximas 12 horas"></svg>
+  <h3>Pluviômetros agora</h3>
+  <div id="pPluv"></div>
+  <button class="pBtn" id="pRadar">Ver o radar de chuva</button>
+  <p class="fonte">Cemaden · Open-Meteo · RainViewer/IPMet</p>
+</aside>
 <div id="est" class="glass" aria-live="polite"><button class="x" data-fecha="est" aria-label="Fechar">×</button><div class="end" id="estE"></div><div class="big" id="estB"></div><div class="acc" id="estA"></div><div id="estG"></div><div class="lt" id="estL"></div></div>
 <div id="res" class="glass" aria-live="polite"><button class="x" data-fecha="res" aria-label="Fechar">×</button><div class="end" id="resE"></div><div class="big" id="resB"></div><div class="casaV" id="resC"></div><div class="det" id="resD"></div></div>
 <div class="leg glass">
   <span><i style="background:#47d7ff;box-shadow:0 0 8px #47d7ff"></i>caminho da água</span>
-  <span data-l="ing"><i style="background:#ff7a3d"></i>rua íngreme: enxurrada forte</span>
+  <span data-l="ing"><i style="background:#ff7a3d"></i>possibilidade de enxurrada (rua íngreme)</span>
   <span data-l="fv"><i style="background:#1d6f8f;height:10px;width:10px;border-radius:2px"></i>casa no fundo de vale</span>
   <span data-l="risco"><i style="background:#ff5a3d;height:10px;width:10px;border-radius:50%"></i>ponto que alaga (Defesa Civil)</span>
   <span data-l="pluv"><i style="background:#47d7ff;height:10px;width:10px;border-radius:50%"></i>pluviômetro: toque para ver</span>
@@ -343,7 +366,7 @@ const N1=v=>Number(v).toLocaleString('pt-BR',{maximumFractionDigits:1});
 // ---------- camadas ----------
 const CAM=[
   ['risco','Pontos que alagam','#ff5a3d',['risco-halo','risco','risco-t'],1],
-  ['ing','Ruas íngremes (enxurrada)','#ff7a3d',['ing-glow','ing'],1],
+  ['ing','Possibilidade de enxurrada','#ff7a3d',['ing-glow','ing'],1],
   ['fv','Casas no fundo de vale','#1d8fb8',['fv'],1],
   ['pluv','Pluviômetros e régua do rio','#47d7ff',['pluv-glow','pluv','pluv-t'],1],
   ['radar','Radar de chuva (últimas 2 h)','#6fd38a',null,0],
@@ -367,6 +390,9 @@ function camadas(){
   CAM.forEach(c=>aplica(c[0]));
 }
 $('bCam').onclick=()=>{const on=$('cam').hidden;$('cam').hidden=!on;$('bCam').setAttribute('aria-expanded',on)};
+const painel=on=>{$('painel').classList.toggle('on',on);$('bClima').setAttribute('aria-expanded',on)};
+$('bClima').onclick=()=>painel(!$('painel').classList.contains('on'));$('fPainel').onclick=()=>painel(false);
+$('pRadar').onclick=()=>{EST.radar=EST.radar?0:1;const cb=document.querySelector('#cam [data-k=radar] input');if(cb)cb.checked=!!EST.radar;aplica('radar');$('pRadar').setAttribute('aria-pressed',!!EST.radar);$('pRadar').textContent=EST.radar?'Esconder o radar':'Ver o radar de chuva';if(EST.radar&&innerWidth<720)painel(false)};
 document.querySelectorAll('[data-fecha]').forEach(b=>b.onclick=()=>$(b.dataset.fecha).classList.remove('on'));
 
 // ---------- rio e pluviômetros (Cemaden) ----------
@@ -378,9 +404,15 @@ async function rio(){
     const e=D.estacoes.find(x=>/H$/.test(x.cod)); const n=e?.nivel;
     if(n?.length){const [t,v]=n[n.length-1];
       const velho=Date.now()-Date.parse(t)>3*36e5;
-      $('rioT').innerHTML=`Rio Jaú: <b style="color:#eef3f7">${M(v)} m</b> às ${HM(t)} · `+(velho?'régua sem enviar dados':v>=LEITO?'fora do leito':v>=1.8?'cheio':'normal')+(PV?.valida?(()=>{const u=PV.prev[PV.prev.length-1];return v>=LEITO?` · às ${HM(u[0])}: ~${M(u[1])} m`:u[3]>=LEITO?` · <b style="color:#ff7a3d">pode sair do leito até ${HM(u[0])}</b>`:` · às ${HM(u[0])}: ~${M(u[1])} m`})():'');$('clR').hidden=false}
+      $('rioT').innerHTML=`Rio Jaú: <b style="color:#eef3f7">${M(v)} m</b> às ${HM(t)} · `+(velho?(PV?.estimado?'régua parada':'régua sem enviar dados'):v>=LEITO?'fora do leito':v>=1.8?'cheio':'normal')+(PV?.valida?(()=>{const u=PV.prev[PV.prev.length-1];return v>=LEITO?` · às ${HM(u[0])}: ~${M(u[1])} m`:u[3]>=LEITO?` · <b style="color:#ff7a3d">pode sair do leito até ${HM(u[0])}</b>`:` · às ${HM(u[0])}: ~${M(u[1])} m`})():'');$('clR').hidden=false}
+    if(n?.length){const [t,v]=n[n.length-1], velho=Date.now()-Date.parse(t)>3*36e5, es=velho&&PV?.estimado;
+      if(es)$('rioT').innerHTML=`Rio Jaú agora: <b>~${M(es.m)} m</b> (estimado)`;
+      $('rioX').innerHTML=(es?`Entre <b>${M(es.lo)}</b> e <b>${M(es.hi)} m</b>, pela última leitura (${M(v)} m às ${HM(t)}) e pela chuva desde então (${N1(es.chuva_desde)} mm). A régua do Cemaden está há ${es.horas_sem_regua} h sem enviar dados.`
+        :PV?.valida?PV.prev.map(([tp,m,lo,hi])=>`Previsão ${HM(tp)}: <b style="color:${hi>=LEITO?'#ff7a3d':'#eef3f7'}">${M(m)} m</b> (${M(lo)} a ${M(hi)})`).join('<br>'):'')+`<br>A água sai do leito em ${M(LEITO)} m.`+(n.length>1?linha(n,PV?.valida?PV.prev:null,es):'');}
+    $('pPluv').innerHTML=D.estacoes.filter(x=>/A$/.test(x.cod)&&x.cidade==='Jaú').map(x=>`<button class="pl" data-cod="${x.cod}"><span>${esc(x.nome)}</span><span>${x.acc1hr>0?`<b style="color:#47d7ff">${N1(x.acc1hr)} mm/h</b> · `:''}${N1(x.acc24hr??0)} mm em 24 h</span></button>`).join('');
+    $('pPluv').querySelectorAll('.pl').forEach(b=>b.onclick=()=>{if(innerWidth<720)painel(false);estacao(b.dataset.cod)});
     const F=D.estacoes.filter(x=>x.lat&&x.lon&&x.cidade==='Jaú').map(x=>{const hid=/H$/.test(x.cod);const nv=hid&&x.nivel?.length?x.nivel[x.nivel.length-1][1]:null;
-      return{type:'Feature',geometry:{type:'Point',coordinates:[x.lon,x.lat]},properties:{cod:x.cod,tipo:hid?'h':'p',mm:x.acc24hr??0,rot:hid?(nv!=null?`rio ${M(nv)} m`:'régua do rio'):`${Math.round(x.acc24hr??0)} mm em 24 h`}}});
+      return{type:'Feature',geometry:{type:'Point',coordinates:[x.lon,x.lat]},properties:{cod:x.cod,tipo:hid?'h':'p',mm:x.acc24hr??0,rot:hid?(PV?.estimado&&x.nivel?.length&&Date.now()-Date.parse(x.nivel[x.nivel.length-1][0])>3*36e5?`rio ~${M(PV.estimado.m)} m (estimado)`:nv!=null?`rio ${M(nv)} m`:'régua do rio'):`${Math.round(x.acc24hr??0)} mm em 24 h`}}});
     map.getSource('pluv')?.setData({type:'FeatureCollection',features:F});
     climaTexto();
   }catch(e){}
@@ -425,15 +457,16 @@ function painelRio(e){
   const mx=n.length?Math.max(...n.map(p=>p[1])):null;
   $('estA').innerHTML=(v!=null&&v<LEITO?`<span>faltam <b>${M(LEITO-v)} m</b> para sair do leito</span>`:'')+`<span>sai do leito em <b>${M(LEITO)} m</b> (visto em 30/11)</span><span>pico de 30/11 <b>${M(CHEIAS[0][1])} m</b></span>${mx!=null?`<span>máx. em 72 h <b>${M(mx)} m</b></span>`:''}`;
   const h=t?Math.floor((Date.now()-Date.parse(t))/36e5):0;
+  const es=h>=3&&PV?.estimado;if(es)$('estB').innerHTML=`<em>~${M(es.m)} m</em> estimado agora`,$('estA').innerHTML=`<span>entre <b>${M(es.lo)}</b> e <b>${M(es.hi)} m</b></span><span>última leitura <b>${M(v)} m</b> às ${HM(t)}</span><span>chuva desde então <b>${N1(es.chuva_desde)} mm</b></span>`;
   if(PV?.valida)$('estA').innerHTML=PV.prev.map(([tp,m,lo,hi])=>`<span>previsão ${HM(tp)}: <b style="color:${hi>=LEITO?'#ff7a3d':'#eef3f7'}">${M(m)} m</b> (entre ${M(lo)} e ${M(hi)})</span>`).join('')+$('estA').innerHTML;
-  const base=(h>=3?`A régua do Cemaden não envia leitura nova há ${h} h (última às ${HM(t)}). O nível de agora pode ser outro. Sem previsão até ela voltar.`:'A estação envia em lotes: a leitura chega com 1 a 2 h de atraso.')+(PV?.valida?' Tracejado: previsão pela régua e pela chuva; a faixa mostra o erro dos testes nas cheias passadas.':'');
-  $('estG').innerHTML=n.length>1?linha(n,PV?.valida?PV.prev:null):''; $('estL').textContent=base; liga(base);
+  const base=(h>=3?`A régua do Cemaden não envia leitura nova há ${h} h (última às ${HM(t)}). O ponto vazado é a estimativa pela chuva que caiu desde então; a faixa mostra o erro nos testes.`:'A estação envia em lotes: a leitura chega com 1 a 2 h de atraso.')+(PV?.valida?' Tracejado: previsão pela régua e pela chuva; a faixa mostra o erro dos testes nas cheias passadas.':'');
+  $('estG').innerHTML=n.length>1?linha(n,PV?.valida?PV.prev:null,es):''; $('estL').textContent=base; liga(base);
   $('est').classList.add('on');
 }
-function linha(n,pv){
-  const fim=Math.max(Date.now(),pv?Date.parse(pv[pv.length-1][0]):0)+18e5, SP=(pv?26:74)*36e5;
+function linha(n,pv,es){
+  const fim=Math.max(Date.now(),pv?Date.parse(pv[pv.length-1][0]):0)+18e5, SP=(pv||es?30:74)*36e5;
   const W=560,H=104, t0=fim-SP, x=t=>Math.max(0,(Date.parse(t)-t0)/SP*W);
-  const top=Math.max(3.6,Math.ceil((Math.max(...n.map(p=>p[1]),...(pv||[]).map(p=>p[3]))+.2)*2)/2), y=v=>H-(Math.min(v,top)/top)*(H-10);
+  const top=Math.max(3.6,Math.ceil((Math.max(...n.map(p=>p[1]),...(pv||[]).map(p=>p[3]),es?es.hi:0)+.2)*2)/2), y=v=>H-(Math.min(v,top)/top)*(H-10);
   const pts=n.filter(p=>Date.parse(p[0])>=t0).map(p=>[x(p[0]),y(p[1]),p]);
   let o=`<svg viewBox="0 0 ${W} 124" role="img" aria-label="Nível do Rio Jaú nas últimas 72 horas">`+eixoDias(t0,W,t=>(t-t0)/SP*W);
   o+=`<line x1="0" x2="${W}" y1="${y(LEITO)}" y2="${y(LEITO)}" stroke="#ff7a3d" stroke-dasharray="5 4"/><text x="4" y="${y(LEITO)-5}" fill="#ffb38a" font-size="11">${M(LEITO)} m · a água sai do leito</text>`;
@@ -444,6 +477,7 @@ function linha(n,pv){
       o+=`<path d="M${u0[0]},${u0[1]}${P.map(([X,p])=>`L${X},${y(p[3])}`).join('')}${P.slice().reverse().map(([X,p])=>`L${X},${y(p[2])}`).join('')}Z" fill="#47d7ff" opacity=".18"/>`;
       o+=`<path d="M${u0[0]},${u0[1]}${P.map(([X,p])=>`L${X},${y(p[1])}`).join('')}" fill="none" stroke="#47d7ff" stroke-width="2" stroke-dasharray="4 3"/>`;
       P.forEach(([X,p])=>{const l=local(p[0]);o+=`<rect x="${X-8}" y="0" width="16" height="${H}" fill="transparent" data-t="previsão ${String(l.getHours()).padStart(2,'0')}h: ${M(p[1])} m (entre ${M(p[2])} e ${M(p[3])})"/>`})}
+    if(es){const u0=pts[pts.length-1],X=x(es.t);o+=`<path d="M${u0[0]},${u0[1]}L${X},${y(es.m)}" stroke="#47d7ff" stroke-width="1.5" stroke-dasharray="2 4" fill="none"/><line x1="${X}" x2="${X}" y1="${y(es.hi)}" y2="${y(es.lo)}" stroke="#47d7ff" stroke-width="6" stroke-linecap="round" opacity=".3"/><circle cx="${X}" cy="${y(es.m)}" r="4.5" fill="#0a0e13" stroke="#47d7ff" stroke-width="2"/><rect x="${X-10}" y="0" width="20" height="${H}" fill="transparent" data-t="estimado agora: ${M(es.m)} m (entre ${M(es.lo)} e ${M(es.hi)})"/>`}
     const u=pts[pts.length-1];o+=`<circle cx="${u[0]}" cy="${u[1]}" r="4.5" fill="#47d7ff" stroke="#0a0e13" stroke-width="2"/>`;
     const bw=W/pts.length;pts.forEach((p,i)=>{const l=local(p[2][0]);o+=`<rect x="${p[0]-bw/2}" y="0" width="${bw}" height="${H}" fill="transparent" data-t="${DIAS[l.getDay()]} ${String(l.getHours()).padStart(2,'0')}h: ${M(p[2][1])} m"/>`})}
   return o+`<line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="#4a5866"/></svg>`;
@@ -473,7 +507,7 @@ function chuvaAgora(){
 function climaTexto(){
   const c=OM?.current; if(c)$('clT').textContent=Math.round(c.temperature_2m)+'°';
   const ch=chuvaAgora(); RAIN=ch.mm; TROV=(c?.weather_code??0)>=95;
-  $('clima').classList.toggle('chove',ch.mm>0);
+  $('bClima').classList.toggle('chove',ch.mm>0); if(c)$('icoT').textContent=Math.round(c.temperature_2m)+'°';
   if(ch.mm>0){const int=ch.mm<2?'fraca':ch.mm<10?'moderada':'forte';
     $('clC').textContent=`Chovendo agora · chuva ${int}`;
     $('clP').innerHTML=ch.fonte==='pluv'?`<b>${N1(ch.mm)} mm</b> na última hora no ${esc(ch.onde)}`:ch.fonte==='sim'?`simulação: ${N1(ch.mm)} mm/h`:'segundo a previsão (sem leitura de pluviômetro)'}
@@ -482,9 +516,9 @@ function climaTexto(){
     if(h){for(let i=1;i<h.time.length;i++){if((h.precipitation_probability[i]??0)>=40||(h.precipitation[i]??0)>=0.5){p=`Chuva provável a partir das ${+h.time[i].slice(11,13)}h (${h.precipitation_probability[i]??'–'}%)`;break}}
       if(!p)p='Sem chuva prevista nas próximas 12 h'}
     $('clP').textContent=p}
-  const h=OM?.hourly; if(h){const n=Math.min(12,h.time.length-1), mx=Math.max(3,...h.precipitation.slice(1,n+1)), bw=240/n;
-    $('clH').innerHTML=`<line x1="0" x2="240" y1="29.5" y2="29.5" stroke="#4a5866"/>`+[...Array(n)].map((_,i)=>{const v=h.precipitation[i+1]||0,pp=(h.precipitation_probability[i+1]??0)/100,hh=Math.max(1.5,v/mx*28);
-      return `<rect x="${i*bw+1}" y="${29-hh}" width="${bw-2}" height="${hh}" fill="#47d7ff" opacity="${.25+.75*pp}"><title>${+h.time[i+1].slice(11,13)}h: ${N1(v)} mm, ${Math.round(pp*100)}%</title></rect>`}).join('')}
+  const h=OM?.hourly; if(h){const n=Math.min(12,h.time.length-1), mx=Math.max(3,...h.precipitation.slice(1,n+1)), bw=300/n;
+    $('clH').innerHTML=`<line x1="0" x2="300" y1="50.5" y2="50.5" stroke="#4a5866"/><text x="300" y="9" fill="#93a1ad" font-size="10" text-anchor="end">${N1(mx)} mm</text>`+[...Array(n)].map((_,i)=>{const v=h.precipitation[i+1]||0,pp=h.precipitation_probability[i+1]??0,hh=Math.max(1.5,v/mx*38),hr=+h.time[i+1].slice(11,13);
+      return `<rect x="${i*bw+2}" y="${50-hh}" width="${bw-4}" height="${hh}" rx="2" fill="#47d7ff" opacity="${.25+.75*pp/100}"><title>${hr}h: ${N1(v)} mm, ${pp}%</title></rect>`+(i%3===0?`<text x="${i*bw+bw/2}" y="64" fill="#93a1ad" font-size="10" text-anchor="middle">${hr}h</text>`:'')+(pp>=40?`<text x="${i*bw+bw/2}" y="${46-hh}" fill="#eef3f7" font-size="9" text-anchor="middle">${pp}%</text>`:'')}).join('')}
   chuvaTela();
 }
 

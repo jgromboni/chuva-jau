@@ -35,5 +35,15 @@ if len(niv) >= 4:
     for h in ('1', '2'):
         hz = mod['horizontes'][h]; m = max(0.0, float(arvores_prever(hz, x)[0])); e = max(0.1, hz['erro'] * min(1.0, max(m, n0) / 2.0))  # faixa medida com rio > 1 m; menor com rio baixo
         out['prev'].append([(t0 + pd.Timedelta(hours=int(h))).strftime('%Y-%m-%dT%H:%MZ'), round(m, 2), round(max(0.0, m - e), 2), round(m + e, 2)])
+    # régua parada: estima o nível de agora pela última leitura e pela chuva que caiu desde então
+    T = agora.floor('1h'); g = int((T - t0) / pd.Timedelta('1h'))
+    if g >= 1 and 'estimativa' in mod:
+        es = mod['estimativa']; ix = pd.date_range(nh.index[0], T, freq='1h'); nx = nh.reindex(ix)
+        XR = feicoes(nx, pl, bac); plf = pl.reindex(ix).fillna(0)
+        row = XR.loc[T].to_dict(); gg = min(g, 24)
+        row.update(g=gg, nl=n0, dl=n0 - float(nx.get(t0 - pd.Timedelta('2h'), n0) if pd.notna(nx.get(t0 - pd.Timedelta('2h'), np.nan)) else n0), pg=float(plf.loc[t0 + pd.Timedelta('1h'):T].sum()))
+        m = max(0.0, float(arvores_prever(es, np.array([[row[k] for k in es['atributos']]]))[0]))
+        e = next((v for h, v in es['erro'] if g <= h), es['erro'][-1][1]) * min(1.0, max(m, 0.3) / 3.0)
+        out['estimado'] = {'t': T.strftime('%Y-%m-%dT%H:%MZ'), 'm': round(m, 2), 'lo': round(max(0.0, m - e), 2), 'hi': round(m + e, 2), 'horas_sem_regua': g, 'chuva_desde': round(row['pg'], 1)}
 json.dump(out, open(f'{D}/previsao.json', 'w'), separators=(',', ':'))
 print('previsão', out)

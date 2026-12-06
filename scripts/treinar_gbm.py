@@ -41,6 +41,17 @@ for h in (1, 2):
     chk = np.abs(arvores_prever(ex, D[F].values[-300:]) - m.predict(D[F].iloc[-300:])).max()
     print(f'h={h}: faixa (80% dos erros com rio > 1 m) ±{e80:.2f} m; conferência da exportação {chk:.1e}')
     mod['horizontes'][str(h)] = {**ex, 'erro': round(e80, 2)}
+# --- estimativa do nível quando a régua para de enviar: última leitura + chuva desde então ---
+R = ['p1', 'p2', 'p3', 'p4', 'p6', 'p8', 'p12', 'p24', 'pmax3', 'p2_4', 'p4_8', 'b3', 'b6', 'b12', 'b24']
+G = R + ['g', 'nl', 'dl', 'pg']
+plf = pl.reindex(X.index).fillna(0); cs = plf.cumsum(); rows = []
+for g in (1, 2, 3, 4, 6, 8, 12, 18, 24):
+    E = X[R].copy(); E['g'] = g; E['nl'] = nh.reindex(X.index).shift(g); E['dl'] = (nh.shift(g) - nh.shift(g + 2)).reindex(X.index)
+    E['pg'] = cs - cs.shift(g); E['y'] = nh.reindex(X.index); rows.append(E)
+E = pd.concat(rows).dropna(subset=['nl', 'y']); w = 1 + 4 * (E.y > 1) + 8 * (E.y > 2) + 4 * (E.p6 > 10)
+m = HGB(max_iter=500, learning_rate=0.05, max_leaf_nodes=15, min_samples_leaf=20, random_state=0).fit(E[G], E['y'], sample_weight=w)
+# faixas medidas deixando cada cheia fora do treino (80% dos erros com rio > 1 m): até 3 h 1,5 m; 6 h 1,6 m; 12 h ou mais 2,2 m
+mod['estimativa'] = {**exporta(m), 'atributos': G, 'erro': [[3, 1.5], [6, 1.6], [12, 2.2]]}
 print(json.dumps(mod['teste'], ensure_ascii=False))
 json.dump(mod, open('data/modelo_rio.json', 'w'), separators=(',', ':'))
 print(os.path.getsize('data/modelo_rio.json') / 1e6, 'MB')
