@@ -103,7 +103,7 @@ const DIR=[null,[-1,0],[-1,1],[0,1],[1,1],[1,0],[1,-1],[0,-1],[-1,-1]];
 function caminho(lon,lat){
   let c=Math.floor((lon-G.x0)/G.dx), r=Math.floor((lat-G.y0)/G.dy);
   if(r<0||c<0||r>=G.h||c>=G.w) return null;
-  const pts=[[lon,lat,0]]; let t=0, z0=null, zIni=null, viu=new Set();
+  const pts=[[lon,lat,0]]; let t=0, z0=null, zIni=null, viu=new Set(), cor=null;
   for(let k=0;k<4000;k++){
     const i=(r*G.w+c)*4, d=G.px[i]&15, cls=G.px[i]>>4, z=(G.px[i+1]*256+G.px[i+2])/10;
     if(zIni===null)zIni=z;
@@ -115,8 +115,9 @@ function caminho(lon,lat){
     const vel=cls2===2?1.5:cls2===1?1.2:Math.min(3,Math.max(.3,8*Math.sqrt(s)));
     t+=dist/vel; r=r2; c=c2; z0=z2;
     pts.push([G.x0+(c+.5)*G.dx, G.y0+(r+.5)*G.dy, t/60]);
+    if(cls2>=1&&cor===null) cor=pts.length-1;
   }
-  return {pts,min:t/60,queda:Math.max(0,zIni-(z0??zIni))};
+  return {pts,min:t/60,queda:Math.max(0,zIni-(z0??zIni)),cor};
 }
 
 let anim=null, ING=null;
@@ -128,7 +129,7 @@ map.on('load',async()=>{
   map.addLayer({id:'ing-glow',type:'line',source:'ingremes',paint:{'line-color':'#ff7a3d','line-width':['interpolate',['linear'],['get','s'],5,3,15,10],'line-blur':6,'line-opacity':['interpolate',['linear'],['get','s'],5,.15,12,.55]}});
   map.addLayer({id:'ing',type:'line',source:'ingremes',layout:{'line-cap':'round'},paint:{'line-color':['interpolate',['linear'],['get','s'],5,'#7a4630',9,'#ff7a3d',14,'#ffb38a'],'line-width':['interpolate',['linear'],['zoom'],12,1,16,3.5]}});
   map.addSource('fv',{type:'geojson',data:'data/predios.json'});
-  map.addLayer({id:'fv',type:'fill-extrusion',source:'fv',paint:{'fill-extrusion-color':['interpolate',['linear'],['get','h'],0,'#47d7ff',1.5,'#1d8fb8',4,'#16485c'],'fill-extrusion-height':7.5,'fill-extrusion-opacity':.95}});
+  map.addLayer({id:'fv',type:'fill-extrusion',source:'fv',paint:{'fill-extrusion-color':['case',['==',['get','t'],'c'],['interpolate',['linear'],['get','h'],0,'#8fb7ff',2,'#2d4f8f'],['interpolate',['linear'],['get','h'],0,'#47d7ff',1.5,'#1d8fb8',4,'#16485c']],'fill-extrusion-height':7.5,'fill-extrusion-opacity':.95}});
   map.addSource('gota',{type:'geojson',lineMetrics:true,data:{type:'FeatureCollection',features:[]}});
   map.addLayer({id:'gota-glow',type:'line',source:'gota',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#47d7ff','line-width':16,'line-blur':12,'line-opacity':.55}});
   map.addLayer({id:'gota',type:'line',source:'gota',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':4.5,'line-gradient':['interpolate',['linear'],['line-progress'],0,'#e6fbff',1,'#47d7ff']}});
@@ -150,6 +151,8 @@ function gota(lon,lat){
   const nomes=[...new Set(ing.map(f=>f.properties.n).filter(Boolean))];
   const marcas=[{type:'Feature',geometry:{type:'Point',coordinates:all[0]},properties:{ini:true,t:'',fim:false}}];
   for(let m=10;m<p.min-3;m+=10){const q=p.pts.reduce((a,b)=>Math.abs(b[2]-m)<Math.abs(a[2]-m)?b:a);marcas.push({type:'Feature',geometry:{type:'Point',coordinates:[q[0],q[1]]},properties:{t:m+' min',ini:false,fim:false}})}
+  const temCor=p.cor!==null&&p.cor<all.length-3;
+  if(temCor) marcas.push({type:'Feature',geometry:{type:'Point',coordinates:all[p.cor]},properties:{fim:true,ini:false,t:'córrego'}});
   marcas.push({type:'Feature',geometry:{type:'Point',coordinates:all[all.length-1]},properties:{fim:true,ini:false,t:'Rio Jaú'}});
   map.fitBounds(bb,{padding:{top:140,bottom:200,left:60,right:window.innerWidth>720?360:60},pitch:58,duration:reduz?0:1400,maxZoom:15.5});
   cancelAnimationFrame(anim); const t0=performance.now(), dur=reduz?1:Math.min(5000,1500+all.length*25);
@@ -159,7 +162,8 @@ function gota(lon,lat){
     if(f<1)anim=requestAnimationFrame(tick); else map.getSource('marcas').setData({type:'FeatureCollection',features:marcas});};
   anim=requestAnimationFrame(tick);
   const min=Math.round(p.min), km=(all.length*0.03).toLocaleString('pt-BR',{maximumFractionDigits:1});
-  $('resB').innerHTML=min<=2?'Aqui a água já está no Rio Jaú.':`A chuva daqui chega ao Rio Jaú em <em>${min} min</em>.`;
+  const mc=temCor?Math.max(1,Math.round(p.pts[p.cor][2])):null;
+  $('resB').innerHTML=min<=2?'Aqui a água já está no Rio Jaú.':temCor?`A chuva daqui chega a um córrego em <em>${mc} min</em> e ao Rio Jaú em <em>${min} min</em>.`:`A chuva daqui chega ao Rio Jaú em <em>${min} min</em>.`;
   $('resD').innerHTML=`Percorre cerca de ${km} km e desce ${Math.round(p.queda)} m.`+(nomes.length?` No caminho, <b>${nomes.length===1?'1 rua íngreme':nomes.length+' ruas íngremes'}</b>: ${esc(nomes.slice(0,3).join(', '))}${nomes.length>3?'…':''}.`:'');
   $('res').classList.add('on');
 }
@@ -179,20 +183,35 @@ $('fc').onsubmit=async ev=>{
   ev.preventDefault(); const q=$('end').value.trim(); if(!q)return;
   $('casaRes').textContent='Procurando…';
   try{
-    const u='https://photon.komoot.io/api/?'+new URLSearchParams({q:q+', Jaú, SP',limit:1,lat:-22.29,lon:-48.56,bbox:'-48.66,-22.37,-48.48,-22.22'});
-    const r=await (await fetch(u)).json(); const f=r.features?.[0]; if(!f){$('casaRes').textContent='Endereço não encontrado em Jaú.';return}
-    const [lon,lat]=f.geometry.coordinates;
+    const g=await geocode(q); if(!g){$('casaRes').textContent='Endereço não encontrado em Jaú.';return}
+    const {lon,lat,nome,exato}=g;
+    if(MK)MK.remove(); MK=new maplibregl.Marker({color:'#ffffff',draggable:true}).setLngLat([lon,lat]).addTo(map);
+    MK.on('dragend',()=>{const p=MK.getLngLat();avaliar(p.lng,p.lat,nome,true)});
+    map.flyTo({center:[lon,lat],zoom:16,pitch:60,duration:reduz?0:1600});
+    avaliar(lon,lat,nome,exato);
+  }catch(e){$('casaRes').textContent='Não consegui buscar o endereço agora.'}
+};
+let MK=null;
+async function geocode(q){
+  const vb='-48.66,-22.22,-48.48,-22.37';
+  try{const r=await (await fetch('https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q:q+', Jaú, SP, Brasil',format:'jsonv2',limit:1,viewbox:vb,bounded:1,addressdetails:1}))).json();
+    if(r[0]){const a=r[0].address||{};return{lon:+r[0].lon,lat:+r[0].lat,nome:[a.road||r[0].name,a.house_number].filter(Boolean).join(', '),exato:!!a.house_number}}}catch(e){}
+  try{const r=await (await fetch('https://photon.komoot.io/api/?'+new URLSearchParams({q:q+', Jaú, SP',limit:1,lat:-22.29,lon:-48.56,bbox:'-48.66,-22.37,-48.48,-22.22'}))).json();
+    const f=r.features?.[0];if(f)return{lon:f.geometry.coordinates[0],lat:f.geometry.coordinates[1],nome:[f.properties.street||f.properties.name,f.properties.housenumber].filter(Boolean).join(', '),exato:!!f.properties.housenumber}}catch(e){}
+  return null;
+}
+async function avaliar(lon,lat,nome0,exato){
+  try{
     if(!PRED)PRED=await (await fetch('data/predios.json')).json();
     let best=null,bd=1e9; for(const p of PRED.features){const c=p.geometry.type==='Polygon'?p.geometry.coordinates[0][0]:p.geometry.coordinates[0][0][0];
       const d=Math.hypot((c[0]-lon)*0.927,c[1]-lat); if(d<bd){bd=d;best=p}}
-    new maplibregl.Marker({color:'#ffffff'}).setLngLat([lon,lat]).addTo(map);
-    map.flyTo({center:[lon,lat],zoom:16,pitch:60,duration:reduz?0:1600});
-    const nome=esc([f.properties.street||f.properties.name,f.properties.housenumber].filter(Boolean).join(', '));
-    if(!best||bd>0.0006){$('casaRes').innerHTML=`<b style="color:#eef3f7">${nome}</b><br>Fora do fundo de vale: a cheia do rio não chega aqui.`;gota(lon,lat);return}
+    const nome=esc(nome0)+(exato?'':'<br><span style="color:#ff7a3d">Achamos só a rua. Arraste o pino branco até a sua casa.</span>');
+    if(!best||bd>0.0004){$('casaRes').innerHTML=`<b style="color:#eef3f7">${nome}</b><br>Fora do fundo de vale: nem o rio nem os córregos devem chegar aqui. Veja abaixo para onde vai a chuva da sua rua.`;gota(lon,lat);return}
+    if(best.properties.t==='c'){$('casaRes').innerHTML=`<b style="color:#eef3f7">${nome}</b><br>Perto de um córrego, ${M(best.properties.h)} m acima dele. Em chuva forte e rápida, a água pode chegar aqui antes do rio subir.`;gota(lon,lat);return}
     const cota=LEITO+best.properties.h, prof=CHEIAS.map(([n,s])=>[n,Math.max(0,s-cota)]);
     $('casaRes').innerHTML=`<b style="color:#eef3f7">${nome}</b><br>No fundo de vale do Rio Jaú. A água entra com o rio a ${M(cota)} m.`+boneco(prof);
-  }catch(e){$('casaRes').textContent='Não consegui buscar o endereço agora.'}
-};
+  }catch(e){$('casaRes').textContent='Não consegui avaliar este ponto.'}
+}
 function boneco(prof){
   const H=150,s=v=>H-v/2*H; let g=`<svg viewBox="0 0 280 ${H+16}" role="img" aria-label="Altura da água comparada a uma pessoa">`;
   g+=`<g fill="#3a4855"><circle cx="60" cy="${s(1.62)}" r="9"/><rect x="48" y="${s(1.5)}" width="24" height="${s(0.8)-s(1.5)}" rx="9"/><rect x="50" y="${s(0.82)}" width="8" height="${s(0)-s(0.82)}" rx="4"/><rect x="62" y="${s(0.82)}" width="8" height="${s(0)-s(0.82)}" rx="4"/></g>`;
