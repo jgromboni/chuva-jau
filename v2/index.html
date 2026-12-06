@@ -175,10 +175,10 @@ function dSeg(p,a,b){const[px,py]=XY(p),[ax,ay]=XY(a),[bx,by]=XY(b);const dx=bx-
 function ingremesNoCaminho(all){
   const res=[];
   for(const f of (ING?.features||[])){
-    if(f.properties.s<8||!f.properties.n)continue;
+    if(f.properties.s<7||!f.properties.n)continue;
     const ls=f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.coordinates;
-    let k=0;for(const q of all){if(ls.some(l=>l.some((v,i)=>i&&dSeg(q,l[i-1],v)<25)))k++;if(k>=3)break}
-    if(k>=3&&!res.some(r=>r.n===f.properties.n))res.push({n:f.properties.n,s:f.properties.s});
+    let k=0;for(const q of all){if(ls.some(l=>l.some((v,i)=>i&&dSeg(q,l[i-1],v)<35)))k++;if(k>=2)break}
+    if(k>=2&&!res.some(r=>r.n===f.properties.n))res.push({n:f.properties.n,s:f.properties.s});
   }
   return res.sort((a,b)=>b.s-a.s).map(r=>r.n);
 }
