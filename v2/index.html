@@ -161,7 +161,7 @@ function gota(lon,lat,busca){
   const mc=temCor?Math.max(1,Math.round(p.pts[p.cor][2])):null;
   $('resB').innerHTML=min<=2?'Aqui a água já está no Rio Jaú.':`Em <em>${min} min</em>, a chuva daqui chega ao Rio Jaú.`;
   const det=[`Desce ${Math.round(p.queda)} m em ${km} km.`];
-  if(temCor&&mc<min-2)det.push(`Antes, passa por um córrego aos ${mc} min.`);
+  if(temCor&&mc>=3&&mc<min-2)det.push(`Antes, passa por um córrego aos ${mc} min.`);
   if(nomes.length)det.push(`Ganha força na ${nomes.slice(0,2).map(n=>'<b>'+esc(n)+'</b>').join(' e na ')}, que ${nomes.length>1?'são íngremes':'é íngreme'}.`);
   $('resD').innerHTML=det.join(' ');
   $('res').classList.add('on');
