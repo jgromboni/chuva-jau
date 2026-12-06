@@ -93,6 +93,7 @@ def main():
                     if v is not None and c[9:10] in (['0000'], []): ser.append([c[6][:16].replace(' ', 'T') + 'Z', round(e['offset'] - v, 2)])
             e['nivel'] = ser
             todas = [ln.split(';') for ln in txt.splitlines() if ln.startswith(e['cod'])]
+            e['bruto'] = {'linhas': len(todas), 'ultima': todas[-1][6:10] if todas else None}
             print('nível', e['cod'], len(ser), 'leituras', ser[-1] if ser else '', '| bruto', len(todas), 'linhas, última', (todas[-1][6], todas[-1][8:10]) if todas else '')
         except Exception as x: print('nível', e['cod'], type(x).__name__, getattr(x, 'code', ''))
     # chuva hora a hora das últimas 72 h (sensor 10, mm a cada 10 min) para o gráfico de cada pluviômetro
