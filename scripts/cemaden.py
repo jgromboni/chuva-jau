@@ -1,0 +1,67 @@
+"""Coleta os pluviômetros do Cemaden (PED) de Jaú e da bacia e grava data/cemaden.json.
+Credenciais vêm dos secrets CEMADEN_EMAIL e CEMADEN_SENHA; nunca são impressas."""
+import json, os, sys, urllib.request, urllib.parse, datetime
+MUNIS = {'3525300': 'Jaú', '3514106': 'Dois Córregos'}
+AUTH = ['https://sgaa.cemaden.gov.br/SGAA/rest/controle-token/tokens',
+        'https://ped.cemaden.gov.br/SGAA/rest/controle-token/tokens']
+BASE = 'https://sws.cemaden.gov.br/PED/rest'
+OUT = os.path.join(os.path.dirname(__file__), '..', 'data', 'cemaden.json')
+
+def req(url, data=None, headers=None):
+    h = {'Accept': 'application/json', 'User-Agent': 'chuva-jau/1.0', **(headers or {})}
+    if data is not None:
+        data = json.dumps(data).encode(); h['Content-Type'] = 'application/json'
+    with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=h), timeout=40) as r:
+        return json.loads(r.read().decode('utf-8'))
+
+def token():
+    cred = {'email': os.environ['CEMADEN_EMAIL'], 'password': os.environ['CEMADEN_SENHA']}
+    last = None
+    for u in AUTH:
+        try:
+            return req(u, cred)['token']
+        except Exception as e:
+            last = e; print('auth falhou em', urllib.parse.urlparse(u).netloc, type(e).__name__, getattr(e, 'code', ''))
+    raise SystemExit(f'sem token: {last}')
+
+def rows(x):
+    if isinstance(x, list): return x
+    for k in ('dados', 'data', 'result', 'estacoes'):
+        if isinstance(x, dict) and isinstance(x.get(k), list): return x[k]
+    return []
+
+def num(v):
+    try: return round(float(v), 1)
+    except (TypeError, ValueError): return None
+
+def crd(v):
+    try: return round(float(v), 5)
+    except (TypeError, ValueError): return None
+
+def main():
+    t = token(); H = {'token': t}; est = {}
+    for ibge, cidade in MUNIS.items():
+        q = urllib.parse.urlencode({'rede': 11, 'uf': 'SP', 'codibge': ibge, 'sensor': 10})
+        try: rec = rows(req(f'{BASE}/pcds/pcds-dados-recentes?{q}', headers=H))
+        except Exception as e: print('dados-recentes', cidade, type(e).__name__, getattr(e, 'code', '')); rec = []
+        for r in rec:
+            c = r.get('codestacao')
+            if not c: continue
+            e = est.setdefault(c, {'cod': c, 'cidade': cidade})
+            e.update(nome=r.get('nome') or e.get('nome'), lat=crd(r.get('latitude')), lon=crd(r.get('longitude')))
+        q = urllib.parse.urlencode({'codibge': ibge})
+        try: acc = rows(req(f'{BASE}/pcds-acum/acumulados-recentes?{q}', headers=H))
+        except Exception as e: print('acumulados', cidade, type(e).__name__, getattr(e, 'code', '')); acc = []
+        for r in acc:
+            c = r.get('codestacao')
+            if not c: continue
+            e = est.setdefault(c, {'cod': c, 'cidade': cidade})
+            e.update(hora=r.get('datahora'), **{k: num(r.get(k)) for k in ('acc1hr', 'acc3hr', 'acc24hr', 'acc72hr')})
+    out = {'atualizado': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'),
+           'fonte': 'Cemaden/MCTI - Plataforma de Entrega de Dados', 'estacoes': sorted(est.values(), key=lambda e: e['cod'])}
+    print(len(est), 'estações;', sum(1 for e in est.values() if e.get('acc24hr') is not None), 'com acumulado')
+    if not est: sys.exit('nenhuma estação retornada')
+    json.dump(out, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
+
+if __name__ == '__main__':
+    main()
