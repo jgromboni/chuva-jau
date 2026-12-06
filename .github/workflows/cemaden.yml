@@ -20,6 +20,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: pip install -q numpy pandas
       - name: Coletar a cada 10 min
         env:
           CEMADEN_EMAIL: ${{ secrets.CEMADEN_EMAIL }}
@@ -31,7 +32,7 @@ jobs:
           while [ $SECONDS -lt $fim ]; do
             git pull -q --rebase origin main || true
             python scripts/cemaden.py || echo "coleta falhou"
-            if [ -f scripts/prever.py ] && [ -f data/modelo.json ]; then python scripts/prever.py || echo "previsão falhou"; fi
+            if [ -f scripts/prever.py ] && [ -f data/modelo_rio.json ]; then python scripts/prever.py || echo "previsão falhou"; fi
             for f in data/cemaden.json data/cemaden_cadastro.json data/previsao.json; do [ -f $f ] && git add $f; done
             if ! git diff --cached --quiet; then
               git commit -q -m "Pluviômetros Cemaden"
