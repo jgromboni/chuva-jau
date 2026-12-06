@@ -54,6 +54,7 @@ html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:15p
   <span><i class="rad"></i>radar: fraca → forte</span>
   <span><i class="fv"></i>fundo de vale (até 3 m acima do rio)</span>
   <span><i class="pl"></i>pluviômetro Cemaden, chuva em 24 h</span>
+  <span><i class="pl" style="background:#2c5878;border-color:#2c5878"></i>régua do Rio Jaú (Cemaden)</span>
   <span><i class="rk">01</i>área de risco · Plano de Contingência</span>
 </div>
 <div class="src">Radar IPMet/Unesp via RainViewer · pluviômetros Cemaden · previsão Open-Meteo (ECMWF, GFS, ICON) · relevo Copernicus DEM · rios e ruas OpenStreetMap/Overture</div>
@@ -91,7 +92,9 @@ map.on('load',async()=>{
   map.addLayer({id:'bacia',type:'line',source:'bacia',paint:{'line-color':'#23262b','line-width':1.6,'line-dasharray':[4,2]}});
   map.addLayer({id:'rio-lbl',type:'symbol',source:'rios',filter:['!=',['get','n'],''],layout:{'symbol-placement':'line','text-field':['get','n'],'text-font':['Noto Sans Italic'],'text-size':['interpolate',['linear'],['zoom'],10,10,14,13],'text-letter-spacing':.08,'symbol-spacing':400},paint:{'text-color':'#2c5878','text-halo-color':'#f3f0e8','text-halo-width':1.5}});
   const A24=['coalesce',['get','a24'],0];
-  map.addLayer({id:'pl',type:'circle',source:'pluviometros',paint:{'circle-radius':['+',['interpolate',['linear'],['zoom'],10,3.5,14,6],['*',['sqrt',A24],1.6]],'circle-color':['case',['has','a24'],['interpolate',['linear'],A24,0,'#f3f0e8',10,'#9cc3ea',40,'#1f5fbf',100,'#0d2a7a'],'#f3f0e8'],'circle-stroke-color':'#23262b','circle-stroke-width':1.4}});
+  map.addLayer({id:'pl',type:'circle',source:'pluviometros',filter:['!=',['get','tipo'],'h'],paint:{'circle-radius':['+',['interpolate',['linear'],['zoom'],10,3.5,14,6],['*',['sqrt',A24],1.6]],'circle-color':['case',['has','a24'],['interpolate',['linear'],A24,0,'#f3f0e8',10,'#9cc3ea',40,'#1f5fbf',100,'#0d2a7a'],'#f3f0e8'],'circle-stroke-color':'#23262b','circle-stroke-width':1.4}});
+  map.addLayer({id:'hid',type:'circle',source:'pluviometros',filter:['==',['get','tipo'],'h'],paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,4,14,7],'circle-color':'#2c5878','circle-stroke-color':'#f3f0e8','circle-stroke-width':2}});
+  map.addLayer({id:'hid-t',type:'symbol',source:'pluviometros',minzoom:11,filter:['==',['get','tipo'],'h'],layout:{'text-field':'régua do rio','text-font':['Noto Sans Italic'],'text-size':11,'text-anchor':'right','text-offset':[-1.1,0]},paint:{'text-color':'#2c5878','text-halo-color':'#f3f0e8','text-halo-width':1.6}});
   map.addLayer({id:'pl-t',type:'symbol',source:'pluviometros',minzoom:10.5,filter:['has','a24'],layout:{'text-field':['concat',['number-format',A24,{'max-fraction-digits':0}],' mm'],'text-font':['Noto Sans Medium'],'text-size':11,'text-anchor':'left','text-offset':[1.1,0],'text-allow-overlap':true},paint:{'text-color':'#23262b','text-halo-color':'#f3f0e8','text-halo-width':1.6}});
   map.addLayer({id:'rk',type:'circle',source:'risco',minzoom:11.5,paint:{'circle-radius':9,'circle-color':['match',['get','cl'],'R3','#8a2b1d','#a8573f']}});
   map.addLayer({id:'rk-t',type:'symbol',source:'risco',minzoom:11.5,layout:{'text-field':['slice',['get','cod'],4],'text-font':['Noto Sans Medium'],'text-size':10,'text-allow-overlap':true},paint:{'text-color':'#fff'}});
@@ -102,6 +105,8 @@ map.on('load',async()=>{
   const mm=v=>v==null||v==='null'?'–':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mm';
   pop('pl',p=>p.a24===undefined?`<h3>Pluviômetro ${esc(p.n)}</h3>${esc(p.local)}<br><span style="color:#6d6a62">sem leitura no momento</span>`:
     `<h3>${esc(p.n)}</h3>1 h: ${mm(p.a1)}<br>24 h: ${mm(p.a24)}<br>72 h: ${mm(p.a72)}<br><span style="color:#6d6a62">Cemaden · consultado às ${esc(p.hora)}</span>`);
+  const m2=v=>v==null?'–':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2})+' m';
+  pop('hid',p=>`<h3>Rio Jaú · estação hidrológica</h3>atenção: ${m2(p.c1)}<br>alerta: ${m2(p.c2)}<br>transbordamento: ${m2(p.c3)}<br><span style="color:#6d6a62">cotas do Cemaden · leitura do nível em breve</span>`);
   cemaden(); setInterval(cemaden,5*60e3);
   pop('rk',p=>`<h3>${esc(p.cod)} · ${esc(p.cl)}</h3>${esc(p.n)}<br><span style="color:#6d6a62">posição aproximada</span>`);
   radar(); setInterval(radar,5*60e3);
@@ -116,7 +121,8 @@ async function cemaden(){
     if(!E.length)return;
     const hr=h=>{if(!h)return'';const t=new Date(String(h).replace(' ','T')+(/Z|[+-]\d\d:?\d\d$/.test(h)?'':'Z'));return isNaN(t)?String(h):fmtH(t)};
     map.getSource('pluviometros').setData({type:'FeatureCollection',features:E.map(e=>({type:'Feature',geometry:{type:'Point',coordinates:[e.lon,e.lat]},
-      properties:{n:e.nome||e.cod,local:e.cidade||'',hora:hr(e.hora),...(e.acc24hr!=null?{a24:e.acc24hr,a1:e.acc1hr,a72:e.acc72hr}:{})}}))});
+      properties:/H$/.test(e.cod)?{tipo:'h',n:e.nome||e.cod,c1:e.niveis?.cota_atencao,c2:e.niveis?.cota_alerta,c3:e.niveis?.cota_transbordamento}:
+        {tipo:'p',n:e.nome||e.cod,local:e.cidade||'',hora:hr(e.hora),...(e.acc24hr!=null?{a24:e.acc24hr,a1:e.acc1hr,a72:e.acc72hr}:{})}}))});
     const v=E.filter(e=>e.acc24hr!=null&&e.cidade==='Jaú'); MED=v.length?Math.max(...v.map(e=>e.acc24hr)):null; draw();
   }catch(e){}
 }
