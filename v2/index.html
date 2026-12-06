@@ -31,32 +31,29 @@ h1{font:700 32px/1.05 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
 #res .big em{font-style:normal;color:var(--agua)}
 #res .det{margin-top:6px;color:var(--mute);font-size:13.5px}
 #res .det b{color:var(--enx);font-weight:600}
-.casa{position:absolute;right:max(16px,env(safe-area-inset-right));top:74px;width:300px;padding:16px}
-.casa h2{font:700 19px "Inter Tight",sans-serif;margin:0 0 10px}
-.casa form{display:flex;gap:6px}
-.casa input{flex:1;font:16px Inter,sans-serif;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--edge);border-radius:10px;padding:10px 12px;min-height:44px}
-.casa input:focus-visible,.casa button:focus-visible{outline:2px solid var(--agua);outline-offset:1px}
-.casa button{font:600 14px Inter,sans-serif;background:var(--agua);color:#05202b;border:0;border-radius:10px;padding:0 14px;min-height:44px;cursor:pointer}
-#casaRes{margin-top:12px;font-size:13.5px;color:var(--mute)}
-#casaRes svg{display:block;width:100%;height:auto;margin-top:6px}
+.busca{position:absolute;right:max(16px,env(safe-area-inset-right));top:68px;display:flex;gap:6px;padding:6px;width:300px}
+.busca input{flex:1;font:16px Inter,sans-serif;color:var(--ink);background:transparent;border:0;padding:8px 10px;min-height:42px}
+.busca input:focus-visible,.busca button:focus-visible{outline:2px solid var(--agua);outline-offset:1px}
+.busca button{font:600 18px Inter,sans-serif;background:var(--agua);color:#05202b;border:0;border-radius:12px;width:44px;min-height:42px;cursor:pointer}
+#res .end{font-size:12.5px;color:var(--mute);margin-bottom:4px;letter-spacing:.01em}
+#res .casaV{margin-top:10px;display:flex;gap:12px;align-items:center;font-size:14px;line-height:1.35}
+#res .casaV:empty{display:none}
+#res .casaV svg{flex:none;width:54px;height:72px}
+#res .casaV .chip{flex:none;width:10px;height:10px;border-radius:50%}
 .leg{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));padding:10px 14px;font-size:12px;color:var(--mute);display:grid;gap:5px}
 .leg span{display:flex;align-items:center;gap:8px}
 .leg i{display:inline-block;width:18px;height:4px;border-radius:2px}
 .maplibregl-ctrl-attrib{background:rgba(10,14,19,.6)!important;color:#93a1ad}.maplibregl-ctrl-attrib a{color:#b9c6d1}
-@media(max-width:720px){h1{font-size:24px}.top{right:16px;max-width:none;padding:12px 14px}.rio{display:none}.casa{top:auto;bottom:max(18px,env(safe-area-inset-bottom));left:16px;right:16px;width:auto;padding:12px}.casa h2{display:none}
-  #res{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 84px)}.leg{display:none}}
+@media(max-width:720px){h1{font-size:22px}.top{right:16px;max-width:none;padding:12px 14px}.top p{display:none}.rio{display:none}.busca{top:auto;bottom:max(14px,env(safe-area-inset-bottom));left:16px;right:16px;width:auto}
+  #res{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px)}#res .big{font-size:21px}.leg{display:none}}
 </style>
 </head>
 <body>
 <div id="map" aria-label="Mapa 3D de Jaú: toque para ver o caminho da chuva até o rio"></div>
-<div class="top glass"><h1>Para onde vai a chuva que cai na sua rua?</h1><p>Toque em qualquer ponto de Jaú e <b>siga a água</b>.</p></div>
+<div class="top glass"><h1>Para onde vai a chuva que cai na sua rua?</h1><p>Toque em qualquer ponto de Jaú: veja para onde vai a água e se ali alaga.</p></div>
 <div class="rio glass" id="rio" hidden><i></i><span id="rioT"></span></div>
-<div class="casa glass">
-  <h2>Minha casa alaga?</h2>
-  <form id="fc"><input id="end" placeholder="Rua e número" autocomplete="street-address" aria-label="Endereço"><button>Ver</button></form>
-  <div id="casaRes" aria-live="polite"></div>
-</div>
-<div id="res" class="glass" aria-live="polite"><div class="big" id="resB"></div><div class="det" id="resD"></div></div>
+<form class="busca glass" id="fc"><input id="end" placeholder="Buscar endereço" autocomplete="street-address" aria-label="Buscar endereço"><button aria-label="Buscar">→</button></form>
+<div id="res" class="glass" aria-live="polite"><div class="end" id="resE"></div><div class="big" id="resB"></div><div class="casaV" id="resC"></div><div class="det" id="resD"></div></div>
 <div class="leg glass">
   <span><i style="background:#47d7ff;box-shadow:0 0 8px #47d7ff"></i>caminho da água</span>
   <span><i style="background:#ff7a3d"></i>rua íngreme: enxurrada forte</span>
@@ -136,14 +133,15 @@ map.on('load',async()=>{
   map.addSource('marcas',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   map.addLayer({id:'marcas',type:'circle',source:'marcas',paint:{'circle-radius':['case',['get','fim'],8,['get','ini'],7,4],'circle-color':['case',['get','fim'],'#47d7ff',['get','ini'],'#ffffff','#0a0e13'],'circle-stroke-color':'#47d7ff','circle-stroke-width':2}});
   map.addLayer({id:'marcas-t',type:'symbol',source:'marcas',layout:{'text-field':['get','t'],'text-font':['Noto Sans Bold'],'text-size':13,'text-offset':[0,-1.4],'text-allow-overlap':false},paint:{'text-color':'#eef3f7','text-halo-color':'#0a0e13','text-halo-width':1.6}});
-  map.on('click',e=>gota(e.lngLat.lng,e.lngLat.lat));
+  map.addLayer({id:'ruas-nome',type:'symbol',source:'omt','source-layer':'transportation_name',minzoom:14,layout:{'symbol-placement':'line','text-field':['get','name'],'text-font':['Noto Sans Regular'],'text-size':['interpolate',['linear'],['zoom'],14,10,17,13],'text-max-angle':30,'symbol-spacing':300},paint:{'text-color':'#c3cfda','text-halo-color':'#0a0e13','text-halo-width':1.4}},'gota-glow');
+  map.on('click',e=>analisar(e.lngLat.lng,e.lngLat.lat,null,false));
   rio();
   if(!reduz) map.easeTo({bearing:-8,duration:9000,easing:t=>t});
 });
 
-function gota(lon,lat){
+function gota(lon,lat,busca){
   const p=caminho(lon,lat);
-  if(!p||p.pts.length<3){$('resB').textContent='Fora da área calculada';$('resD').textContent='Toque mais perto da cidade.';$('res').classList.add('on');return}
+  if(!p||p.pts.length<3){$('resB').textContent='Fora da área calculada';$('resD').textContent='Toque mais perto da cidade.';$('resC').textContent='';$('res').classList.add('on');return}
   const all=p.pts.map(q=>[q[0],q[1]]);
   const bb=new maplibregl.LngLatBounds(all[0],all[0]); all.forEach(q=>bb.extend(q));
   const nomes=ingremesNoCaminho(all);
@@ -152,7 +150,7 @@ function gota(lon,lat){
   const temCor=p.cor!==null&&p.cor<all.length-3;
   if(temCor) marcas.push({type:'Feature',geometry:{type:'Point',coordinates:all[p.cor]},properties:{fim:true,ini:false,t:'córrego'}});
   marcas.push({type:'Feature',geometry:{type:'Point',coordinates:all[all.length-1]},properties:{fim:true,ini:false,t:'Rio Jaú'}});
-  map.fitBounds(bb,{padding:{top:140,bottom:200,left:60,right:window.innerWidth>720?360:60},pitch:58,duration:reduz?0:1400,maxZoom:15.5});
+  if(!busca)map.fitBounds(bb,{padding:{top:140,bottom:240,left:60,right:60},pitch:58,duration:reduz?0:1400,maxZoom:15.5});
   cancelAnimationFrame(anim); const t0=performance.now(), dur=reduz?1:Math.min(5000,1500+all.length*25);
   map.getSource('marcas').setData({type:'FeatureCollection',features:[]});
   const tick=now=>{const f=Math.min(1,(now-t0)/dur), n=Math.max(2,Math.round(f*all.length));
@@ -164,7 +162,7 @@ function gota(lon,lat){
   $('resB').innerHTML=min<=2?'Aqui a água já está no Rio Jaú.':`Em <em>${min} min</em>, a chuva daqui chega ao Rio Jaú.`;
   const det=[`Desce ${Math.round(p.queda)} m em ${km} km.`];
   if(temCor&&mc<min-2)det.push(`Antes, passa por um córrego aos ${mc} min.`);
-  if(nomes.length)det.push(`Ganha força na <b>${esc(nomes.slice(0,2).join('</b> e na <b>'))}</b>, que ${nomes.length>1?'são íngremes':'é íngreme'}.`);
+  if(nomes.length)det.push(`Ganha força na ${nomes.slice(0,2).map(n=>'<b>'+esc(n)+'</b>').join(' e na ')}, que ${nomes.length>1?'são íngremes':'é íngreme'}.`);
   $('resD').innerHTML=det.join(' ');
   $('res').classList.add('on');
 }
@@ -192,21 +190,46 @@ async function rio(){
   }catch(e){}
 }
 
-// ---------- minha casa alaga ----------
-let PRED=null;
+// ---------- endereço + minha casa alaga ----------
+let MK=null, ADR=null, HG=null;
 $('fc').onsubmit=async ev=>{
   ev.preventDefault(); const q=$('end').value.trim(); if(!q)return;
-  $('casaRes').textContent='Procurando…';
-  try{
-    const g=await geocode(q); if(!g){$('casaRes').textContent='Endereço não encontrado em Jaú.';return}
-    const {lon,lat,nome,exato}=g;
-    if(MK)MK.remove(); MK=new maplibregl.Marker({color:'#ffffff',draggable:true}).setLngLat([lon,lat]).addTo(map);
-    MK.on('dragend',()=>{const p=MK.getLngLat();avaliar(p.lng,p.lat,nome,true)});
-    map.flyTo({center:[lon,lat],zoom:16,pitch:60,duration:reduz?0:1600});
-    avaliar(lon,lat,nome,exato);
-  }catch(e){$('casaRes').textContent='Não consegui buscar o endereço agora.'}
+  const g=await geocode(q);
+  if(!g){$('resE').textContent='';$('resB').textContent='Endereço não encontrado em Jaú';$('resC').textContent='';$('resD').textContent='Confira o nome da rua ou toque no mapa.';$('res').classList.add('on');return}
+  map.flyTo({center:[g.lon,g.lat],zoom:15.5,pitch:60,duration:reduz?0:1400});
+  analisar(g.lon,g.lat,g.nome+(g.exato?'':' (posição estimada)'),true);
 };
-let MK=null;
+async function maoHand(){
+  const img=new Image(); img.src='data/hand.png'; await img.decode();
+  const c=document.createElement('canvas'); c.width=G.w; c.height=G.h; const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(img,0,0);
+  HG=x.getImageData(0,0,G.w,G.h).data;
+}
+function handEm(lon,lat){const c=Math.floor((lon-G.x0)/G.dx), r=Math.floor((lat-G.y0)/G.dy); if(!HG||r<0||c<0||r>=G.h||c>=G.w)return null; const i=(r*G.w+c)*4; return{h:HG[i]/10,cls:Math.round(HG[i+1]/100)}}
+async function enderecoPerto(lon,lat){
+  if(!END)[END,EIX]=await Promise.all([fetch('data/enderecos.json').then(r=>r.json()),fetch('data/eixos.json').then(r=>r.json())]);
+  if(!ADR){ADR=[];for(const[k,v]of Object.entries(END))for(const a of v)ADR.push([a[1],a[2],k,a[0]])}
+  let b=null,bd=1e9;for(const a of ADR){const d=Math.hypot((a[0]-lon)*102800,(a[1]-lat)*110540);if(d<bd){bd=d;b=a}}
+  if(!b||bd>120)return null;
+  const rua=b[2].toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
+  return bd<25?`${rua}, ${b[3]}`:`perto de ${rua}, ${b[3]}`;
+}
+async function analisar(lon,lat,nome,busca){
+  if(MK)MK.remove(); MK=new maplibregl.Marker({color:'#ffffff',draggable:true}).setLngLat([lon,lat]).addTo(map);
+  MK.on('dragend',()=>{const p=MK.getLngLat();analisar(p.lng,p.lat,null,true)});
+  gota(lon,lat,busca);
+  $('resE').textContent=nome||''; if(!nome)enderecoPerto(lon,lat).then(n=>{$('resE').textContent=n||''});
+  if(!HG)await maoHand();
+  const v=handEm(lon,lat); let html='';
+  if(v){
+    if(v.cls===2&&v.h<4){const cota=LEITO+v.h, p=Math.max(0,CHEIAS[0][1]-cota), p2=Math.max(0,CHEIAS[1][1]-cota);
+      html=p>0?`${boneco(p)}<span><b style="color:#47d7ff">Área de cheia do Rio Jaú.</b> Na noite de 30/11, a água teria chegado a uns <b>${M(p)} m</b> aqui${p2>0?` (e ${M(p2)} m em 25/11)`:''}.</span>`
+              :`<i class="chip" style="background:#1d8fb8"></i><span>Perto do Rio Jaú, ${M(v.h)} m acima dele. A água entra aqui com o rio a ${M(cota)} m, acima das cheias de 2026.</span>`}
+    else if(v.cls===1&&v.h<1.5) html=`<i class="chip" style="background:#8fb7ff"></i><span><b style="color:#8fb7ff">Beira de córrego</b>, ${M(v.h)} m acima dele. Em chuva forte e rápida, pode alagar.</span>`;
+    else if(v.h<3) html=`<i class="chip" style="background:#5d7891"></i><span>A ${M(v.h)} m acima ${v.cls===2?'do rio':'do córrego'} mais próximo. Só alaga em cheia muito grande.</span>`;
+    else html=`<i class="chip" style="background:#3a4855"></i><span>Fora da área de cheia: ${Math.round(v.h)} m acima do curso d'água mais próximo.</span>`;
+  }
+  $('resC').innerHTML=html;
+}
 let END=null,EIX=null;
 const NORM=t=>t.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();
 const ABR={R:'RUA',AV:'AVENIDA',AL:'ALAMEDA',TV:'TRAVESSA',PCA:'PRACA',PC:'PRACA',DR:'DOUTOR',PROF:'PROFESSOR',CEL:'CORONEL',VER:'VEREADOR',ENG:'ENGENHEIRO',STA:'SANTA',STO:'SANTO'};
@@ -240,25 +263,11 @@ async function geocode(q){
   for(const l of L)for(let i=1;i<l.length;i++)for(let t=0;t<=1;t+=.1){const p=[l[i-1][0]+(l[i][0]-l[i-1][0])*t,l[i-1][1]+(l[i][1]-l[i-1][1])*t];const d=Math.abs(proj(p)-alvo);if(d<bd){bd=d;bp=p}}
   return{lon:bp[0],lat:bp[1],nome,exato:false,aprox:true};
 }
-async function avaliar(lon,lat,nome0,exato){
-  try{
-    if(!PRED)PRED=await (await fetch('data/predios.json')).json();
-    let best=null,bd=1e9; for(const p of PRED.features){const c=p.geometry.type==='Polygon'?p.geometry.coordinates[0][0]:p.geometry.coordinates[0][0][0];
-      const d=Math.hypot((c[0]-lon)*0.927,c[1]-lat); if(d<bd){bd=d;best=p}}
-    const nome=esc(nome0)+(exato?'':'<br><span style="color:#ff7a3d">Posição estimada pela numeração. Se não for aqui, arraste o pino branco.</span>');
-    if(!best||bd>0.0004){$('casaRes').innerHTML=`<b style="color:#eef3f7">${nome}</b><br>Fora do fundo de vale: nem o rio nem os córregos devem chegar aqui. Veja abaixo para onde vai a chuva da sua rua.`;gota(lon,lat);return}
-    if(best.properties.t==='c'){$('casaRes').innerHTML=`<b style="color:#eef3f7">${nome}</b><br>Perto de um córrego, ${M(best.properties.h)} m acima dele. Em chuva forte e rápida, a água pode chegar aqui antes do rio subir.`;gota(lon,lat);return}
-    const cota=LEITO+best.properties.h, prof=CHEIAS.map(([n,s])=>[n,Math.max(0,s-cota)]);
-    $('casaRes').innerHTML=`<b style="color:#eef3f7">${nome}</b><br>No fundo de vale do Rio Jaú. A água entra com o rio a ${M(cota)} m.`+boneco(prof);
-  }catch(e){$('casaRes').textContent='Não consegui avaliar este ponto.'}
-}
-function boneco(prof){
-  const H=150,s=v=>H-v/2*H; let g=`<svg viewBox="0 0 280 ${H+16}" role="img" aria-label="Altura da água comparada a uma pessoa">`;
-  g+=`<g fill="#3a4855"><circle cx="60" cy="${s(1.62)}" r="9"/><rect x="48" y="${s(1.5)}" width="24" height="${s(0.8)-s(1.5)}" rx="9"/><rect x="50" y="${s(0.82)}" width="8" height="${s(0)-s(0.82)}" rx="4"/><rect x="62" y="${s(0.82)}" width="8" height="${s(0)-s(0.82)}" rx="4"/></g>`;
-  prof.forEach(([n,p],i)=>{const y=s(Math.min(p,2));if(i===0)g+=`<rect x="20" y="${y}" width="250" height="${H-y}" fill="#47d7ff" opacity=".18"/>`;
-    g+=`<line x1="20" x2="270" y1="${y}" y2="${y}" stroke="${i?'#93a1ad':'#47d7ff'}" stroke-width="${i?1:2}" ${i?'stroke-dasharray="4 3"':''}/><text x="268" y="${y-5}" text-anchor="end" font-size="12" fill="${i?'#93a1ad':'#47d7ff'}" font-family="Inter">${n}: ${p>0?M(p)+' m':'seco'}</text>`});
-  g+=`<line x1="20" x2="270" y1="${H}" y2="${H}" stroke="#93a1ad"/><text x="20" y="${H+13}" font-size="10" fill="#93a1ad" font-family="Inter">estimativa pelo relevo · pessoa de 1,70 m</text></svg>`;
-  return g;
+function boneco(p){
+  const H=66,y=v=>H-Math.min(v,2)/2*H, w=y(p);
+  return `<svg viewBox="0 0 54 ${H+6}" role="img" aria-label="Água a ${M(p)} m comparada a uma pessoa"><rect x="0" y="${w}" width="54" height="${H-w}" fill="#47d7ff" opacity=".35"/>
+  <g fill="#c3cfda"><circle cx="27" cy="${y(1.62)}" r="4.2"/><rect x="21.5" y="${y(1.5)}" width="11" height="${y(.8)-y(1.5)}" rx="4"/><rect x="22.5" y="${y(.82)}" width="3.6" height="${y(0)-y(.82)}" rx="1.8"/><rect x="28" y="${y(.82)}" width="3.6" height="${y(0)-y(.82)}" rx="1.8"/></g>
+  <line x1="0" x2="54" y1="${w}" y2="${w}" stroke="#47d7ff" stroke-width="1.5"/><line x1="0" x2="54" y1="${H}" y2="${H}" stroke="#93a1ad"/></svg>`;
 }
 }
 </script>
