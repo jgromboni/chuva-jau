@@ -98,6 +98,7 @@ h1{font:700 27px/1.08 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
 #flash{position:absolute;inset:0;pointer-events:none;z-index:2;background:#dfe9ff;opacity:0}
 .x{position:absolute;right:10px;top:8px;width:32px;height:32px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer;border-radius:8px}.x:hover{color:var(--ink);background:var(--soft)}
 #est{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;transition:.4s;padding:16px 20px 12px;width:min(600px,calc(100% - 32px));pointer-events:none;z-index:3}
+@media(min-width:721px){body:has(#painel.on) #est,body:has(#painel.on) #res{left:calc(50% + 190px);width:min(600px,calc(100% - 420px))}}
 #est.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #est .end{font-size:12.5px;color:var(--mute);margin-bottom:4px}
 #est .big{font:700 26px/1.1 "Inter Tight",sans-serif;padding-right:30px}#est .big em{font-style:normal;color:var(--agua)}
@@ -442,7 +443,8 @@ async function rio(){
         :PV?.valida?(([tp,m,lo,hi])=>`às ${HM(tp)}: <b style="color:${hi>=LEITO?'#ff7a3d':'#eef3f7'}">~${M(m)} m</b> (${M(lo)} a ${M(hi)})`)(PV.prev[PV.prev.length-1]):'')+(n.length>1?linha(n,PV?.valida?PV.prev:null,es,true)+'<div id="rioL" style="min-height:18px;font-size:12.5px"></div>':'');
       const sv=$('rioX').querySelector('svg');if(sv){const mv=ev=>{const r=ev.target.closest('[data-t]');$('rioL').innerHTML=r?`<b>${r.dataset.t}</b>`:''};sv.addEventListener('pointermove',mv);sv.addEventListener('pointerdown',mv);sv.addEventListener('pointerleave',()=>$('rioL').textContent='')}}
     $('pPluv').innerHTML=D.estacoes.filter(x=>/A$/.test(x.cod)&&x.cidade==='Jaú').map(x=>`<button class="pl" data-cod="${x.cod}"><span>${esc(x.nome)}</span><span>${x.acc1hr>0?`<b style="color:#47d7ff">${N1(x.acc1hr)} mm/h</b> · `:''}${N1(x.acc24hr??0)} mm em 24 h</span></button>`).join('');
-    $('pPluv').querySelectorAll('.pl').forEach(b=>b.onclick=()=>{const nx=b.nextElementSibling;if(nx?.classList.contains('plD')){nx.remove();b.setAttribute('aria-expanded','false');return}
+    $('pPluv').querySelectorAll('.pl').forEach(b=>b.onclick=()=>{if(matchMedia('(min-width:721px)').matches){estacao(b.dataset.cod);return} // notebook: cartão separado; celular: abre dentro da lista
+      const nx=b.nextElementSibling;if(nx?.classList.contains('plD')){nx.remove();b.setAttribute('aria-expanded','false');return}
       $('pPluv').querySelectorAll('.plD').forEach(d=>d.remove());$('pPluv').querySelectorAll('.pl').forEach(x=>x.setAttribute('aria-expanded','false'));
       const e=D.estacoes.find(x=>x.cod===b.dataset.cod);const d=document.createElement('div');d.className='plD';
       d.innerHTML=`<div class="acc">${[['1 h','acc1hr'],['3 h','acc3hr'],['6 h','acc6hr'],['12 h','acc12hr'],['24 h','acc24hr'],['72 h','acc72hr']].filter(([,k])=>e[k]!=null).map(([n,k])=>`<span>${n} <b>${N1(e[k])} mm</b></span>`).join('')}</div>`+(e.chuva?.length?barras(e.chuva,340):'')+'<div class="plL"></div>';
