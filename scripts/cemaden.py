@@ -58,7 +58,7 @@ def bacia(H):
         try: acc = rows(req(f'{BASE}/pcds-acum/acumulados-recentes?' + urllib.parse.urlencode({'codibge': ib}), headers=H))
         except Exception as x: print('bacia acum', ib, type(x).__name__); continue
         for r in acc:
-            e = perto.get(r.get('codestacao'))
+            cs = str(r.get('codestacao') or ''); e = perto.get(cs) or next((v for k, v in perto.items() if str(k).split('-')[-1] == cs.split('-')[-1]), None)
             if e: e.update(hora=r.get('datahora'), **{k: num(r.get(k)) for k in ('acc1hr', 'acc3hr', 'acc6hr', 'acc12hr', 'acc24hr', 'acc48hr', 'acc72hr')})
     om = None
     try:
