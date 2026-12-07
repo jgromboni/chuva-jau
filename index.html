@@ -75,6 +75,7 @@ h1{font:700 27px/1.08 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
 .plD{padding:8px 0 12px;border-bottom:1px solid var(--edge)}.plD .acc{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;color:var(--mute)}.plD .acc b{color:var(--ink)}.plD svg{width:100%;height:auto;margin-top:6px}.plL{font-size:12px;color:var(--mute);min-height:16px}.pl[aria-expanded=true] span:first-child{color:var(--agua)}
 .pBtn{margin-top:18px;width:100%;font:600 14px Inter,sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--edge);border-radius:12px;padding:11px;cursor:pointer}
 .pBtn[aria-pressed=true]{border-color:#6fd38a;background:rgba(111,211,138,.15)}
+.rioF{margin:12px 0 0}.rioF img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;background:var(--soft)}.rioF figcaption{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:12px;color:var(--mute)}.rioF figcaption span{flex:none;min-width:92px}.rioF input{flex:1;accent-color:#47d7ff}[data-tema=claro] .rioF input{accent-color:#0b8ec4}
 .sim{margin-top:12px;padding:12px;border:1px solid var(--edge);border-radius:12px;background:var(--soft)}
 .sim label{font-size:13px;color:var(--ink);display:block;margin-bottom:6px}.sim input{width:100%;accent-color:#47d7ff}
 .sim .ms{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}.sim output{display:block;font-size:13px;color:var(--mute);margin-top:6px}.sim output b{color:var(--ink)}
@@ -140,6 +141,7 @@ h1{font:700 27px/1.08 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.0
   <h3>Rio Jaú</h3>
   <button class="cl2" id="clR" hidden><i></i><span id="rioT"></span></button>
   <div class="rioX" id="rioX"></div>
+  <figure class="rioF" id="rioF" hidden><img id="rioFi" alt="Foto do Rio Jaú pela câmera da estação do Cemaden"><figcaption><span id="rioFt"></span><input type="range" id="rioFr" min="0" max="0" value="0" aria-label="Fotos das últimas horas"></figcaption></figure>
   <div class="sim"><label for="simR">E se o rio subir?</label>
     <input type="range" id="simR" min="0" max="5" step="0.05" value="0" aria-describedby="simO">
     <div class="ms"><span>0 m</span><span>2,44 nível de alagamento</span><span>5 m</span></div>
@@ -448,6 +450,10 @@ async function rio(){
     const F=D.estacoes.filter(x=>x.lat&&x.lon&&x.cidade==='Jaú').map(x=>{const hid=/H$/.test(x.cod);const nv=hid&&x.nivel?.length?x.nivel[x.nivel.length-1][1]:null;
       return{type:'Feature',geometry:{type:'Point',coordinates:[x.lon,x.lat]},properties:{cod:x.cod,tipo:hid?'h':'p',mm:x.acc24hr??0,rot:hid?(PV?.estimado&&x.nivel?.length&&Date.now()-Date.parse(x.nivel[x.nivel.length-1][0])>3*36e5?`rio ~${M(PV.estimado.m)} m (estimado)`:nv!=null?`rio ${M(nv)} m`:'régua do rio'):`${Math.round(x.acc24hr??0)} mm em 24 h`}}});
     map.getSource('pluv')?.setData({type:'FeatureCollection',features:F});
+    const fo=(e?.fotos||[]).slice().reverse(); // da mais antiga para a mais nova
+    if(fo.length){const r=$('rioFr'),mostra=i=>{$('rioFi').src=fo[i][1];$('rioFt').textContent=(i===fo.length-1?'Câmera · ':'')+HM(fo[i][0])};
+      $('rioF').hidden=false;r.max=fo.length-1;if(+r.dataset.n!==fo.length||+r.value===+r.dataset.n-1)r.value=fo.length-1;r.dataset.n=fo.length;r.hidden=fo.length<2;
+      r.oninput=()=>mostra(+r.value);mostra(+r.value)}
     climaTexto(); alertas();
   }catch(e){console.warn("rio",e)}
 }

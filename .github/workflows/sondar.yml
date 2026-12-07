@@ -1,9 +1,0 @@
-name: Sondar página Cemaden
-on: workflow_dispatch
-jobs:
-  s:
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          P='resources.cemaden.gov.br/imghidro/SP/352530011H/Nivel-352530011H-20261207133211.jpg'
-          for s in https http; do echo "== $s"; curl -sI -H 'Referer: https://jgromboni.github.io/' "$s://$P" | grep -iE '^HTTP|content-type|content-length|location|access-control|x-frame|cross-origin'; done

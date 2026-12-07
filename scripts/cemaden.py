@@ -86,6 +86,7 @@ def main():
             la, lo = crd(r.get('latitude')), crd(r.get('longitude'))
             if la and lo: e['lat'], e['lon'] = la, lo
             if r.get('offset') is not None: e['offset'] = r['offset']
+            if r.get('id_estacao'): e['id'] = r['id_estacao']
             niv = {k: r[k] for k in r if any(w in k.lower() for w in ('alerta', 'atencao', 'atenção', 'transb', 'cota', 'nivel', 'nível'))}
             if niv: e['niveis'] = niv
         q = urllib.parse.urlencode({'rede': 11, 'uf': 'SP', 'codibge': ibge})
@@ -162,6 +163,15 @@ def main():
             except Exception as e: print('sensores', tp, type(e).__name__, getattr(e, 'code', ''))
         json.dump({'cadastro': cad, 'sensores': sens}, open(CAD, 'w'), ensure_ascii=False, indent=1)
       except Exception as e: print('cadastro dump', type(e).__name__)
+    # Fotos da câmera da estação do rio (Cemaden publica uma a cada 30 min)
+    for e in est.values():
+        if not e['cod'].endswith('H') or not e.get('id'): continue
+        try:
+            u = 'https://resources.cemaden.gov.br/graficos/cemaden/hidro/resources/json/ImagemResource.php?' + urllib.parse.urlencode({'est': e['id'], 'pag': 12})
+            fs = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'chuva-jau/1.0'}), timeout=30).read())
+            e['fotos'] = [[f['datahora'][:16].replace(' ', 'T') + 'Z', 'https://resources.cemaden.gov.br/imghidro/' + f['path'].split('/sgrp/imghidro/')[1]] for f in fs if '/sgrp/imghidro/' in f.get('path', '')]
+            print('fotos', e['cod'], len(e['fotos']), e['fotos'][0][0] if e['fotos'] else '')
+        except Exception as x: print('fotos', e['cod'], type(x).__name__)
     # Chuva na bacia a montante: pluviômetros Cemaden num raio de 45 km + Open-Meteo em 7 pontos da bacia
     try: out['bacia'] = bacia(H)
     except Exception as x: print('bacia falhou', type(x).__name__, x)
