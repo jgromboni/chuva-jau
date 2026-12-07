@@ -38,6 +38,11 @@ jobs:
               git commit -q -m "Pluviômetros Cemaden"
               for i in 1 2 3; do git push -q && break || (git pull -q --rebase origin main; sleep 5); done
             fi
+            # arquivo das fotos da câmera do rio no branch 'fotos' (fora do main, para o site não crescer)
+            if [ ! -d ../fotos ]; then git fetch -q origin fotos && git worktree add -q ../fotos fotos || git worktree add -q --orphan -b fotos ../fotos; fi
+            if [ -d ../fotos ] && python scripts/arquivar_fotos.py ../fotos; then
+              (cd ../fotos && git add -A && { git diff --cached --quiet || { git commit -q -m "Fotos do Rio Jaú" && git push -q origin fotos; }; }) || echo "arquivo de fotos falhou"
+            fi
             sleep 600
           done
       - name: Continuar a corrente
