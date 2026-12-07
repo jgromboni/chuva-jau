@@ -5,8 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          B='https://resources.cemaden.gov.br/graficos/cemaden/hidro'
-          curl -sL "$B/resources/js/load.interativo.js" | grep -oE 'pathImg[^;,]{0,200}' | head
-          echo '--- imagens'; curl -sL "$B/resources/json/ImagemResource.php?est=6594&pag=3" | head -c 1500; echo
-          echo '--- nivel'; curl -sL "$B/resources/json/MedidaResource.php?est=6594&sen=20&pag=24" | head -c 2500; echo
-          echo '--- acumulado'; curl -sL "$B/resources/json/AcumuladoResource.php?est=6594&pag=6" | head -c 800; echo
+          P='resources.cemaden.gov.br/imghidro/SP/352530011H/Nivel-352530011H-20261207133211.jpg'
+          for s in https http; do echo "== $s"; curl -sI -H 'Referer: https://jgromboni.github.io/' "$s://$P" | grep -iE '^HTTP|content-type|content-length|location|access-control|x-frame|cross-origin'; done
