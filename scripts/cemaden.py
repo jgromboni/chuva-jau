@@ -87,6 +87,7 @@ def main():
             if la and lo: e['lat'], e['lon'] = la, lo
             if r.get('offset') is not None: e['offset'] = r['offset']
             if r.get('id_estacao'): e['id'] = r['id_estacao']
+            for k in ('dh_ultima_remessa', 'dh_inicio_inativo'): e[k] = r.get(k)
             niv = {k: r[k] for k in r if any(w in k.lower() for w in ('alerta', 'atencao', 'atenção', 'transb', 'cota', 'nivel', 'nível'))}
             if niv: e['niveis'] = niv
         q = urllib.parse.urlencode({'rede': 11, 'uf': 'SP', 'codibge': ibge})
@@ -163,6 +164,22 @@ def main():
             except Exception as e: print('sensores', tp, type(e).__name__, getattr(e, 'code', ''))
         json.dump({'cadastro': cad, 'sensores': sens}, open(CAD, 'w'), ensure_ascii=False, indent=1)
       except Exception as e: print('cadastro dump', type(e).__name__)
+    # Nível pela mesma fonte do gráfico público do Cemaden (às vezes mais recente que o PED)
+    for e in est.values():
+        if not e['cod'].endswith('H') or not e.get('id') or e.get('offset') is None: continue
+        try:
+            u = 'https://resources.cemaden.gov.br/graficos/cemaden/hidro/resources/json/MedidaResource.php?' + urllib.parse.urlencode({'est': e['id'], 'sen': 20, 'pag': 72})
+            ms = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'chuva-jau/1.0'}), timeout=30).read())
+            nv = {t: v for t, v in e.get('nivel', [])}; novos = 0
+            for m in ms:
+                t = m['datahora'][:16].replace(' ', 'T') + 'Z'; v = num(m.get('valor'))
+                if v is None or m.get('qualificacao') not in ('0000', None): continue
+                if t not in nv: novos += 1
+                nv[t] = round(e['offset'] - v, 2)
+            e['nivel'] = sorted(nv.items())[-500:]; e['nivel'] = [list(x) for x in e['nivel']]
+            e['grafico'] = {'linhas': len(ms), 'ultima': ms[-1]['datahora'] if ms else None, 'novas': novos}
+            print('nível (gráfico)', len(ms), 'linhas, última', e['grafico']['ultima'], 'novas', novos)
+        except Exception as x: print('nível (gráfico)', type(x).__name__)
     # Fotos da câmera da estação do rio (Cemaden publica uma a cada 30 min)
     for e in est.values():
         if not e['cod'].endswith('H') or not e.get('id'): continue
