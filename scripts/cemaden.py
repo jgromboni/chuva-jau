@@ -31,7 +31,7 @@ def rows(x):
     return []
 
 def num(v):
-    try: return round(float(v), 1)
+    try: return round(float(v), 3)
     except (TypeError, ValueError): return None
 
 def crd(v):
