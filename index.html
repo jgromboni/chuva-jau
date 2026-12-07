@@ -190,7 +190,7 @@ const map=new maplibregl.Map({container:'map',center:[-48.556,-22.293],zoom:13.6
 clima(); setInterval(clima,10*60e3);
 // no celular, o teclado e o scrollIntoView podiam rolar a página inteira e deixar uma faixa preta: trava em 0
 for(const el of [window,document.body,document.documentElement])el.addEventListener('scroll',()=>{if(window.scrollY||document.body.scrollTop||document.documentElement.scrollTop){window.scrollTo(0,0);document.body.scrollTop=0;document.documentElement.scrollTop=0}},{passive:true});
-window.JM={map,estacao:c=>estacao(c),rota:async(a,b)=>{if(!SJ)await sarjeta();return rota(a,b)},inundar:L=>inundar(L),est:()=>({HG:!!HG,L:CHEIA_L,src:!!map.getSource('cheia'),lay:!!map.getLayer('cheia')})};
+window.JM={map,dados:()=>({D,PV}),alertas:()=>alertas(),estacao:c=>estacao(c),rota:async(a,b)=>{if(!SJ)await sarjeta();return rota(a,b)},inundar:L=>inundar(L),est:()=>({HG:!!HG,L:CHEIA_L,src:!!map.getSource('cheia'),lay:!!map.getLayer('cheia')})};
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
 
 // grade de escoamento (D8) codificada em PNG: R = direção + 16·classe; G,B = cota×10
@@ -262,7 +262,7 @@ map.on('load',async()=>{
     if(f.length){estacao(f[0].properties.cod);return}
     analisar(e.lngLat.lng,e.lngLat.lat,null,false)});
   for(const l of ['pluv','pluv-t']){map.on('mouseenter',l,()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave',l,()=>map.getCanvas().style.cursor='')}
-  camadas(); rio(); tema(TEMA);
+  camadas(); await rio(); tema(TEMA); setTimeout(alertas,1500);
   if(!reduz) map.easeTo({bearing:-8,duration:9000,easing:t=>t});
 });
 
@@ -449,7 +449,7 @@ async function rio(){
       return{type:'Feature',geometry:{type:'Point',coordinates:[x.lon,x.lat]},properties:{cod:x.cod,tipo:hid?'h':'p',mm:x.acc24hr??0,rot:hid?(PV?.estimado&&x.nivel?.length&&Date.now()-Date.parse(x.nivel[x.nivel.length-1][0])>3*36e5?`rio ~${M(PV.estimado.m)} m (estimado)`:nv!=null?`rio ${M(nv)} m`:'régua do rio'):`${Math.round(x.acc24hr??0)} mm em 24 h`}}});
     map.getSource('pluv')?.setData({type:'FeatureCollection',features:F});
     climaTexto(); alertas();
-  }catch(e){}
+  }catch(e){console.warn("rio",e)}
 }
 $('clR').onclick=()=>{const e=D?.estacoes.find(x=>/H$/.test(x.cod));if(e)estacao(e.cod)};
 
@@ -547,12 +547,15 @@ function nivelAgora(){
 }
 async function alertas(){
   const nv=nivelAgora(), ch=chuvaAgora(); let a=null;
-  if(SIM==null)inundar(nv?nv.v:0);
+  try{if(SIM==null)inundar(nv?nv.v:0)}catch(e){console.warn("inundar",e)}
   const fut=PV?.valida?PV.prev[PV.prev.length-1]:null;
   if(nv&&nv.v>=LEITO){const k=await casasNaAgua(nv.v);a=[2,`Alerta: Rio Jaú fora do leito (${M(nv.v)} m${nv.fonte==='medido'?'':', '+nv.fonte})${k?` · cerca de ${k.toLocaleString('pt-BR')} construções na área que pode alagar`:''}`]}
   else if(fut&&fut[3]>=LEITO)a=[1,`Atenção: o Rio Jaú pode sair do leito até as ${HM(fut[0])}`];
   else if(ch.mm>=20)a=[1,`Chuva forte agora (${N1(ch.mm)} mm/h): risco de enxurrada nas ruas íngremes`];
   else if(nv&&nv.v>=1.8)a=[1,`Atenção: Rio Jaú cheio (${M(nv.v)} m)`];
+  else if(PV?.estimado&&PV.estimado.horas_sem_regua>=3){ // sem leitura recente da régua: chuva forte em 24 h já pode encher o rio
+    const ac=(D?.estacoes||[]).filter(e=>e.cod.endsWith('A')&&e.cidade==='Jaú'&&e.acc24hr!=null).map(e=>e.acc24hr), c24=ac.length?ac.reduce((x,y)=>x+y,0)/ac.length:0;
+    if(c24>=40)a=[1,`Atenção: ${Math.round(c24)} mm de chuva em 24 h. O Rio Jaú pode estar subindo (sem leitura da régua há ${PV.estimado.horas_sem_regua} h)`]}
   try{const m=await (await fetch('data/alerta.json?'+Date.now())).json(); // alerta manual (relato confirmado)
     if(m.ativo&&Date.now()<Date.parse(m.ate))a=[2,m.texto]}catch(e){}
   $('alerta').hidden=!a; if(a){$('alerta').className='n'+a[0];$('alertaT').textContent=a[1]}
