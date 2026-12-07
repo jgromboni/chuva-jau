@@ -553,6 +553,8 @@ async function alertas(){
   else if(fut&&fut[3]>=LEITO)a=[1,`Atenção: o Rio Jaú pode sair do leito até as ${HM(fut[0])}`];
   else if(ch.mm>=20)a=[1,`Chuva forte agora (${N1(ch.mm)} mm/h): risco de enxurrada nas ruas íngremes`];
   else if(nv&&nv.v>=1.8)a=[1,`Atenção: Rio Jaú cheio (${M(nv.v)} m)`];
+  try{const m=await (await fetch('data/alerta.json?'+Date.now())).json(); // alerta manual (relato confirmado)
+    if(m.ativo&&Date.now()<Date.parse(m.ate))a=[2,m.texto]}catch(e){}
   $('alerta').hidden=!a; if(a){$('alerta').className='n'+a[0];$('alertaT').textContent=a[1]}
 }
 $('alerta').onclick=()=>painel(true);
