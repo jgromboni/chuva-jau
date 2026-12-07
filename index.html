@@ -560,6 +560,7 @@ async function alertas(){
   if(nv&&nv.v>=LEITO){const k=await casasNaAgua(nv.v);a=[2,`Alerta: Rio Jaú fora do leito (${M(nv.v)} m${nv.fonte==='medido'?'':', '+nv.fonte})${k?` · cerca de ${k.toLocaleString('pt-BR')} construções na área que pode alagar`:''}`]}
   else if(fut&&fut[3]>=LEITO)a=[1,`Atenção: o Rio Jaú pode sair do leito até as ${HM(fut[0])}`];
   else if(ch.mm>=20)a=[1,`Chuva forte agora (${N1(ch.mm)} mm/h): risco de enxurrada nas ruas íngremes`];
+  else if(nv&&nv.fonte==='estimado'&&nv.hi>=LEITO)a=[1,`Atenção: o Rio Jaú pode estar perto de alagar (estimado até ${M(nv.hi)} m, sem leitura da régua)`];
   else if(nv&&nv.v>=1.8)a=[1,`Atenção: Rio Jaú cheio (${M(nv.v)} m)`];
   else if(PV?.estimado&&PV.estimado.horas_sem_regua>=3){ // sem leitura recente da régua: chuva forte em 24 h já pode encher o rio
     const ac=(D?.estacoes||[]).filter(e=>e.cod.endsWith('A')&&e.cidade==='Jaú'&&e.acc24hr!=null).map(e=>e.acc24hr), c24=ac.length?ac.reduce((x,y)=>x+y,0)/ac.length:0;
