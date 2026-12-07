@@ -1,0 +1,15 @@
+name: Sondar página Cemaden
+on: workflow_dispatch
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          U='https://resources.cemaden.gov.br/graficos/cemaden/hidro/hidrologica_interativo.html?est=6594&uf=SP'
+          curl -sL "$U" -o p.html; wc -c p.html
+          grep -oiE '(src|href)="[^"]+"' p.html | sort -u
+          grep -niE 'imag|jpg|jpeg|png|foto|camera|ajax|\$\.get|fetch|url' p.html | head -80
+          for s in $(grep -oiE 'src="[^"]+\.js[^"]*"' p.html | sed 's/src="//;s/"$//'); do
+            case "$s" in http*) u="$s";; /*) u="https://resources.cemaden.gov.br$s";; *) u="https://resources.cemaden.gov.br/graficos/cemaden/hidro/$s";; esac
+            echo "=== $u"; curl -sL "$u" | grep -oiE '.{0,120}(imag|jpg|foto|camera|\.php|/rest/|json).{0,120}' | head -40
+          done
