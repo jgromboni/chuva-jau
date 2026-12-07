@@ -38,6 +38,40 @@ def crd(v):
     try: return round(float(v), 5)
     except (TypeError, ValueError): return None
 
+BACIA_C = (-48.40, -22.36)  # centro aproximado da bacia a montante de Jaú (Dois Córregos)
+BACIA_PTS = [[-48.509,-22.353],[-48.509,-22.302],[-48.415,-22.404],[-48.415,-22.353],[-48.415,-22.302],[-48.32,-22.404],[-48.32,-22.353]]
+
+def bacia(H):
+    import math
+    rec = rows(req(f'{BASE}/pcds/pcds-dados-recentes?' + urllib.parse.urlencode({'rede': 11, 'uf': 'SP'}), headers=H))
+    perto = {}
+    for r in rec:
+        la, lo = crd(r.get('latitude')), crd(r.get('longitude'))
+        if not la or not lo: continue
+        d = math.hypot((lo - BACIA_C[0]) * 103, (la - BACIA_C[1]) * 111)
+        if d <= 45:
+            ib = r.get('codibge') or r.get('cod_ibge') or r.get('ibge')
+            perto.setdefault(r.get('codestacao'), {'cod': r.get('codestacao'), 'nome': r.get('nome') or r.get('nomeestacao'), 'cidade': r.get('cidade') or r.get('municipio'), 'ibge': ib, 'lat': la, 'lon': lo, 'km': round(d, 1)})
+    print('bacia: estações a até 45 km', len(perto), 'chaves', sorted(rec[0].keys()) if rec else '')
+    for ib in {str(e['ibge']) for e in perto.values() if e['ibge']}:
+        time.sleep(2)
+        try: acc = rows(req(f'{BASE}/pcds-acum/acumulados-recentes?' + urllib.parse.urlencode({'codibge': ib}), headers=H))
+        except Exception as x: print('bacia acum', ib, type(x).__name__); continue
+        for r in acc:
+            e = perto.get(r.get('codestacao'))
+            if e: e.update(hora=r.get('datahora'), **{k: num(r.get(k)) for k in ('acc1hr', 'acc3hr', 'acc6hr', 'acc12hr', 'acc24hr', 'acc48hr', 'acc72hr')})
+    om = None
+    try:
+        q = urllib.parse.urlencode({'latitude': ','.join(str(p[1]) for p in BACIA_PTS), 'longitude': ','.join(str(p[0]) for p in BACIA_PTS),
+                                    'hourly': 'precipitation', 'past_hours': 72, 'forecast_hours': 12, 'timezone': 'GMT'})
+        r = json.loads(urllib.request.urlopen(urllib.request.Request('https://api.open-meteo.com/v1/forecast?' + q, headers={'User-Agent': 'chuva-jau/1.0'}), timeout=30).read())
+        L = r if isinstance(r, list) else [r]
+        om = {'time': L[0]['hourly']['time'], 'media': [round(sum((x['hourly']['precipitation'][i] or 0) for x in L) / len(L), 2) for i in range(len(L[0]['hourly']['time']))]}
+    except Exception as x: print('bacia open-meteo', type(x).__name__)
+    est = sorted(perto.values(), key=lambda e: e['km'])
+    print('bacia:', [(e['cidade'], e['km'], e.get('acc24hr')) for e in est])
+    return {'gerado': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), 'estacoes': est, 'om': om}
+
 def main():
     t = token(); H = {'token': t}; est = {}; cad = {}
     for ibge, cidade in MUNIS.items():
@@ -128,6 +162,9 @@ def main():
             except Exception as e: print('sensores', tp, type(e).__name__, getattr(e, 'code', ''))
         json.dump({'cadastro': cad, 'sensores': sens}, open(CAD, 'w'), ensure_ascii=False, indent=1)
       except Exception as e: print('cadastro dump', type(e).__name__)
+    # Chuva na bacia a montante: pluviômetros Cemaden num raio de 45 km + Open-Meteo em 7 pontos da bacia
+    try: out['bacia'] = bacia(H)
+    except Exception as x: print('bacia falhou', type(x).__name__, x)
     # Previsão do Open-Meteo guardada junto: reserva para navegadores que não conseguem buscar direto
     try:
         q = urllib.parse.urlencode({'latitude': -22.296, 'longitude': -48.558,
