@@ -5,11 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          U='https://resources.cemaden.gov.br/graficos/cemaden/hidro/hidrologica_interativo.html?est=6594&uf=SP'
-          curl -sL "$U" -o p.html; wc -c p.html
-          grep -oiE '(src|href)="[^"]+"' p.html | sort -u
-          grep -niE 'imag|jpg|jpeg|png|foto|camera|ajax|\$\.get|fetch|url' p.html | head -80
-          for s in $(grep -oiE 'src="[^"]+\.js[^"]*"' p.html | sed 's/src="//;s/"$//'); do
-            case "$s" in http*) u="$s";; /*) u="https://resources.cemaden.gov.br$s";; *) u="https://resources.cemaden.gov.br/graficos/cemaden/hidro/$s";; esac
-            echo "=== $u"; curl -sL "$u" | grep -oiE '.{0,120}(imag|jpg|foto|camera|\.php|/rest/|json).{0,120}' | head -40
-          done
+          B='https://resources.cemaden.gov.br/graficos/cemaden/hidro'
+          curl -sL "$B/resources/js/load.interativo.js" | grep -oE 'pathImg[^;,]{0,200}' | head
+          echo '--- imagens'; curl -sL "$B/resources/json/ImagemResource.php?est=6594&pag=3" | head -c 1500; echo
+          echo '--- nivel'; curl -sL "$B/resources/json/MedidaResource.php?est=6594&sen=20&pag=24" | head -c 2500; echo
+          echo '--- acumulado'; curl -sL "$B/resources/json/AcumuladoResource.php?est=6594&pag=6" | head -c 800; echo
