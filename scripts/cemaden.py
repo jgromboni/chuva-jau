@@ -50,7 +50,7 @@ def bacia(H):
         if not la or not lo: continue
         d = math.hypot((lo - BACIA_C[0]) * 103, (la - BACIA_C[1]) * 111)
         if d <= 45:
-            ib = r.get('codibge') or r.get('cod_ibge') or r.get('ibge')
+            ib = r.get('codibge') or r.get('cod_ibge') or r.get('ibge') or (''.join(ch for ch in str(r.get('codestacao') or '').split('-')[-1] if ch.isdigit())[:7] or None)
             perto.setdefault(r.get('codestacao'), {'cod': r.get('codestacao'), 'nome': r.get('nome') or r.get('nomeestacao'), 'cidade': r.get('cidade') or r.get('municipio'), 'ibge': ib, 'lat': la, 'lon': lo, 'km': round(d, 1)})
     print('bacia: estações a até 45 km', len(perto), 'chaves', sorted(rec[0].keys()) if rec else '')
     for ib in {str(e['ibge']) for e in perto.values() if e['ibge']}:
